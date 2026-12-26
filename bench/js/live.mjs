@@ -19,11 +19,12 @@ const save = () =>
     `${[head, ...links.map((l) => [l.url, l.result, l.words, l.checked, l.tinyfish, l.query].join('\t'))].join('\n')}\n`,
   )
 async function check(l) {
-  l.words = ''
+  l.words = l.got = ''
   try {
     const { page, result } = await open(l.url),
       { warning, words = 0 } = result.meta
     l.words = words
+    l.got = words < 40 ? `${result.meta.title || ''}: ${result.markdown}`.replace(/[\s|<>`]+/g, ' ').slice(0, 120) : ''
     if (page.status !== 200) l.result = `http ${page.status}`
     else if (warning && warning !== 'cut') l.result = warning
     else l.result = words >= 80 ? 'ok' : 'short'
@@ -87,8 +88,8 @@ async function sample() {
     groups = { reading: bad.filter(reading), fetching: bad.filter((l) => !reading(l)) }
   const over = Object.keys(groups).filter((k) => groups[k].length > LIMIT[k] * todo.length)
   const table = (rows) =>
-    `| result | words before | words now | link |\n|---|---|---|---|\n${rows
-      .map((l) => `| ${l.result} | ${l.before} | ${l.words} | ${l.url.replaceAll('|', '%7C')} |`)
+    `| result | words before | words now | link | what came back |\n|---|---|---|---|---|\n${rows
+      .map((l) => `| ${l.result} | ${l.before} | ${l.words} | ${l.url.replaceAll('|', '%7C')} | ${l.got} |`)
       .join('\n')}\n`
   const report = `## Live links
 
