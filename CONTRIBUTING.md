@@ -1,6 +1,6 @@
 # Contributing
 
-You need stable Rust. Python 3.9+ and Node.js 20+ are needed only for their bindings.
+You need Rust 1.88 or newer. Python 3.9+ and Node.js 20+ are needed only for their bindings.
 
 ```sh
 cargo test                                               # library, snapshots, broken input

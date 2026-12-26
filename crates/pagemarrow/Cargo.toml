@@ -16,3 +16,6 @@ aho-corasick = "1"
 encoding_rs = "0.8"
 memchr = "2"
 serde_json.workspace = true
+
+[lints]
+workspace = true

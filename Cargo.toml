@@ -9,7 +9,7 @@ resolver = "2"
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.88"
 license = "MIT"
 authors = ["Ikram Hasan"]
 repository = "https://github.com/ikramhasan/pagemarrow"
@@ -17,6 +17,10 @@ repository = "https://github.com/ikramhasan/pagemarrow"
 [workspace.dependencies]
 pagemarrow = { path = "crates/pagemarrow", version = "0.1.0" }
 serde_json = "1"
+
+[workspace.lints.clippy]
+# The DOM is one array addressed by node index, so loops over index ranges are the clearest form.
+needless_range_loop = "allow"
 
 [profile.release]
 opt-level = 3

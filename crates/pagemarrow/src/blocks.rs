@@ -419,7 +419,7 @@ impl Scan {
                     if (0xE3..=0xE9).contains(&c) {
                         self.cjk += 1;
                         // two-character shingles stand in for words in unspaced scripts
-                        if self.cjk % 2 == 0 {
+                        if self.cjk.is_multiple_of(2) {
                             s.words += 1.0;
                             self.words_seen += 1;
                             if self.words_seen <= 40 {
