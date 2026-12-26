@@ -108,4 +108,5 @@ def main():
             print(sorted(W)[:40])
 
 
-main()
+if __name__ == "__main__":
+    main()

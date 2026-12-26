@@ -11,6 +11,7 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic V
 - Benchmark harness, training scripts and a local test site.
 - Text of client-rendered pages from the data they carry, such as YouTube descriptions.
 - Test site: PDFs, open APIs for PubMed, PMC and Stack Exchange, retries, and a list of 3,850 live links to check against.
+- CI compares extraction quality before and after each change; a weekly run tries 400 live links.
 
 ### Fixed
 

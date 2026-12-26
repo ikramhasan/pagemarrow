@@ -1,12 +1,13 @@
 // Check the live links in bench/live-urls.tsv again and write down what happened.
 // node bench/js/live.mjs [--all] [text in the address or result]   without --all only links that failed
-import { readFileSync, writeFileSync } from 'node:fs'
+// node bench/js/live.mjs --sample   the links in live-sample.txt, which all worked before; changes no file
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { open } from '../../site/read.mjs'
 
 const FILE = new URL('../live-urls.tsv', import.meta.url),
   args = process.argv.slice(2),
   all = args.includes('--all'),
-  part = args.find((x) => x !== '--all') || ''
+  part = args.find((x) => !x.startsWith('--')) || ''
 const [head, ...rows] = readFileSync(FILE, 'utf8').trimEnd().split('\n')
 const links = rows.map((r) => {
   const [url, result, words, checked, tinyfish, query] = r.split('\t')
@@ -32,24 +33,27 @@ async function check(l) {
   l.checked = new Date().toISOString().slice(0, 10)
 }
 // a site is asked by at most two at a time, with a pause in between
-const hosts = new Map()
-const todo = links.filter((l) => (all || l.result !== 'ok') && `${l.url} ${l.result}`.includes(part))
-for (const l of todo) {
-  const h = new URL(l.url).hostname.replace(/^(www|m)\./, '')
-  hosts.set(h, [...(hosts.get(h) || []), l])
+async function checkAll(todo) {
+  const hosts = new Map()
+  for (const l of todo) {
+    const h = new URL(l.url).hostname.replace(/^(www|m)\./, '')
+    hosts.set(h, [...(hosts.get(h) || []), l])
+  }
+  const queue = [...hosts.values()]
+    .flatMap((q) => (q.length > 8 ? [0, 1].map((k) => q.filter((_, i) => i % 2 === k)) : [q]))
+    .sort((a, b) => b.length - a.length)
+  await Promise.all(
+    Array.from({ length: 32 }, async () => {
+      for (let q = queue.shift(); q; q = queue.shift())
+        for (const l of q) {
+          await check(l)
+          await new Promise((ok) => setTimeout(ok, 700))
+        }
+    }),
+  )
 }
-const queue = [...hosts.values()]
-  .flatMap((q) => (q.length > 8 ? [0, 1].map((k) => q.filter((_, i) => i % 2 === k)) : [q]))
-  .sort((a, b) => b.length - a.length)
-await Promise.all(
-  Array.from({ length: 32 }, async () => {
-    for (let q = queue.shift(); q; q = queue.shift())
-      for (const l of q) {
-        await check(l)
-        await new Promise((ok) => setTimeout(ok, 700))
-      }
-  }),
-)
+if (args.includes('--sample')) process.exit(await sample())
+await checkAll(links.filter((l) => (all || l.result !== 'ok') && `${l.url} ${l.result}`.includes(part)))
 save()
 const count = {}
 for (const l of links) count[l.result] = (count[l.result] || 0) + 1
@@ -59,3 +63,44 @@ console.table(
     .slice(0, 25),
 )
 process.exit(0)
+
+/** Links that worked before and do not now, after two more tries. Returns the exit code. */
+async function sample() {
+  const LIMIT = { reading: 0.02, fetching: 0.1 } // share of the sample that may fail
+  const list = readFileSync(new URL('../live-sample.txt', import.meta.url), 'utf8')
+    .trim()
+    .split('\n')
+  const known = new Map(links.map((l) => [l.url, l])),
+    todo = list.map((url) => ({ url, before: +known.get(url)?.words || 0 }))
+  // the site answered, but we got nothing out of it or less than half of what we used to
+  const answered = (l) => ['ok', 'short'].includes(l.result),
+    reading = (l) => l.result === 'needs_js' || (answered(l) && l.words < l.before / 2),
+    failed = (l) => !answered(l) || reading(l)
+  await checkAll(todo)
+  for (const minutes of [1, 3]) {
+    const again = todo.filter(failed)
+    if (!again.length) break
+    await new Promise((ok) => setTimeout(ok, minutes * 60_000))
+    await checkAll(again)
+  }
+  const bad = todo.filter(failed),
+    groups = { reading: bad.filter(reading), fetching: bad.filter((l) => !reading(l)) }
+  const over = Object.keys(groups).filter((k) => groups[k].length > LIMIT[k] * todo.length)
+  const table = (rows) =>
+    `| result | words before | words now | link |\n|---|---|---|---|\n${rows
+      .map((l) => `| ${l.result} | ${l.before} | ${l.words} | ${l.url.replaceAll('|', '%7C')} |`)
+      .join('\n')}\n`
+  const report = `## Live links
+
+${todo.length - bad.length} of ${todo.length} links that worked before still do. ${over.length ? `**Too many failures in ${over.join(' and ')}.**` : ''}
+
+### Reading: the site answered, but text is missing (${groups.reading.length}, limit ${Math.floor(LIMIT.reading * todo.length)})
+
+${groups.reading.length ? table(groups.reading) : 'None.\n'}
+### Fetching: refused, gone or unreachable (${groups.fetching.length}, limit ${Math.floor(LIMIT.fetching * todo.length)})
+
+${groups.fetching.length ? table(groups.fetching) : 'None.\n'}`
+  console.log(report)
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report)
+  return over.length ? 1 : 0
+}

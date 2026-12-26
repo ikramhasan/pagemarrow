@@ -66,3 +66,5 @@ node bench/js/live.mjs "http 403"   # only those
 ```
 
 Links that were `ok` are not tried again without `--all`, and results change with the network and the day. In a sample of 150, 4 that had worked failed later.
+
+Every Monday the "Live links" workflow tries the links in `bench/live-sample.txt`, one per site, all of which worked before (`node bench/js/live.mjs --sample`). Failures are tried twice more. The run fails if too many sites answer but give us less text than before (`reading`), or if too many cannot be fetched (`fetching`). It is not part of CI, because a site that is down says nothing about a change. Delete a link from the file once its page is gone for good.

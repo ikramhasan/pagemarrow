@@ -94,11 +94,40 @@ jobs:
         with: { persist-credentials: false }
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
 
+  quality:
+    name: Extraction quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 } # HEAD^1 is main without this change
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with: { toolchain: stable }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/c
+          key: dev-corpora-${{ hashFiles('bench/fetch_dev.sh', 'bench/prepare.py', 'bench/prep_wmb.py', 'bench/mdtext.py') }}
+      - name: Get the development pages
+        run: bench/fetch_dev.sh
+      - name: Build before and after
+        run: |
+          cargo build --release --locked -p pagemarrow-dev --bin wcp-bench
+          cp target/release/wcp-bench "$RUNNER_TEMP/new"
+          git worktree add --detach "$RUNNER_TEMP/before" HEAD^1
+          export CARGO_TARGET_DIR="$PWD/target/before"
+          cd "$RUNNER_TEMP/before"
+          cargo build --release --locked -p pagemarrow-dev --bin wcp-bench
+          cp "$CARGO_TARGET_DIR/release/wcp-bench" "$RUNNER_TEMP/old"
+      - name: Compare
+        shell: bash # sets pipefail, so that tee does not hide a failure
+        run: python3 bench/compare.py "$RUNNER_TEMP/old" "$RUNNER_TEMP/new" | tee -a "$GITHUB_STEP_SUMMARY"
+
   # One check to require in branch protection.
   ok:
     name: CI passed
     if: always()
-    needs: [lint, test, msrv, dependencies]
+    needs: [lint, test, quality, msrv, dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

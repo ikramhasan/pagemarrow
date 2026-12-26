@@ -8,20 +8,15 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-A = sys.argv
-sys.argv = ["x"]
-import contextlib
-import io
+import fixtures as F
 
-with contextlib.redirect_stdout(io.StringIO()):
-    import fixtures as F
 R = Path(__file__).resolve().parent.parent
 K = ["heading", "code", "lang", "tablerow", "listitem", "math", "image", "link"]
 
 
-def gt():
-    ids = {json.loads(l)["id"] for l in open(R / "data/c/wmb_test/gt.jsonl")}
-    c = R / "data/c/wmb_test/md.jsonl"
+def gt(c="wmb_test"):
+    ids = {json.loads(l)["id"] for l in open(R / f"data/c/{c}/gt.jsonl")}
+    c = R / f"data/c/{c}/md.jsonl"
     if not c.exists():
         with open(c, "w") as f:
             for l in open(R / "data/dl_wmb/webmainbench.jsonl"):
@@ -49,9 +44,9 @@ def pipes(m):  # the reference writes tables as "a | b" under a ---|--- rule
     return "\n".join(o)
 
 
-def one(e):
-    G = gt()
-    P = {json.loads(l)["id"]: json.loads(l) for l in open(R / f"results/wmb_test/{e}.jsonl")}
+def one(e, c="wmb_test"):
+    G = gt(c)
+    P = {json.loads(l)["id"]: json.loads(l) for l in open(R / f"results/{c}/{e}.jsonl")}
     z = defaultdict(lambda: [0, 0, 0])
     for i, g in G.items():
         a, b = F.els(P[i].get("md") or P[i].get("text") or ""), F.els(pipes(g))
@@ -66,7 +61,7 @@ def one(e):
 
 if __name__ == "__main__":
     gt()
-    E = A[1:]
+    E = sys.argv[1:]
     with ProcessPoolExecutor(3) as ex:
         R_ = list(ex.map(one, E))
     print(f"{'engine':18}" + "".join(f"{k:>10}" for k in K))

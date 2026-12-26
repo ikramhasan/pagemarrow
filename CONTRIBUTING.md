@@ -13,6 +13,16 @@ npm ci --prefix site && node --test site/*.test.mjs
 
 CI runs the same checks, with the tests on Linux, Windows and macOS.
 
+It also runs the extractor from before and after your change on 7,849 development pages, and fails if a score falls by more than its limit in `bench/compare.py`. The job summary lists the pages that lost most. To run it yourself (downloads 1.4 GB the first time):
+
+```sh
+bench/fetch_dev.sh
+cargo build --release -p pagemarrow-dev && cp target/release/wcp-bench /tmp/new
+git worktree add /tmp/before origin/main
+(cd /tmp/before && cargo build --release -p pagemarrow-dev && cp target/release/wcp-bench /tmp/old)
+python3 bench/compare.py /tmp/old /tmp/new
+```
+
 ## A page comes out wrong
 
 1. See how each block was judged: `pagemarrow --blocks page.html`.
