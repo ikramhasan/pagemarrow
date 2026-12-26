@@ -116,3 +116,392 @@ fn code_that_ends_the_article_stays() {
     let m = pagemarrow::extract(&h, &Default::default()).content;
     assert!(m.contains("## Citation\n\n```\n@article{x2026,\n  title={Annual review},\n  year={2026}\n}\n```"), "{m}");
 }
+#[test]
+fn captions_travel_with_their_image() {
+    let fig = |c: &str| {
+        format!("<figure><a href=\"/f\"><img src=\"/river.jpg\" width=\"600\"></a><figcaption class=\"wp-element-caption\">{c}</figcaption></figure>")
+    };
+    let long = "Photo Credit: J. Doe, J. Smith, A. Miller, R. Baker, CC BY 2.0, via Example Commons 2019";
+    for c in ["Photo Credit: J. Doe", long] {
+        let m = doc(&fig(c));
+        assert!(m.contains("river.jpg") && m.contains(c), "{m}");
+    }
+    let t = page(&fig(long));
+    assert!(extract(&t, &Options { format: Format::Text, ..Default::default() }).content.contains(long));
+    // the image is not content, so neither is its caption
+    let h = format!("<html><head><title>Annual review of rivers</title></head><body><article><h1>Annual review of rivers</h1>{PAD}{PAD}</article><aside class=\"related\"><h3>Related</h3>{}</aside></body></html>", fig("Ten bridges to see"));
+    let m = extract(&h, &Default::default()).content;
+    assert!(!m.contains("river.jpg") && !m.contains("Ten bridges"), "{m}");
+}
+#[test]
+fn notes_cited_many_times_resolve() {
+    let refs: String = (0..90).map(|k| format!("<p>Finding number {k} was confirmed by a later survey of the same river<sup id=\"ref_{k}\"><a href=\"#note_1\">[1]</a></sup>, as expected.</p>")).collect();
+    let back: String = (0..90).map(|k| format!("<a href=\"#ref_{k}\"><sup>{k}</sup></a> ")).collect();
+    let m = doc(&format!(
+        "{refs}<ol><li id=\"note_1\"><span>^ {back}</span><cite>Survey of rivers, second edition.</cite></li></ol>"
+    ));
+    assert_eq!(m.matches("[^1],").count(), 90, "{m}");
+    assert!(m.contains("[^1]: Survey of rivers") && !m.contains("](#"), "{m}");
+    let m = doc("<p>The toll was raised twice in that period<sup><a href=\"#cite_note-2\">[1]</a></sup><sup><a href=\"#cite_note-1\">[a]</a></sup> by the council.</p><ol><li id=\"cite_note-1\">a few towns were exempt from the toll.</li></ol><ol><li id=\"cite_note-2\">Town records, volume two.</li></ol>");
+    assert!(m.contains("period[^1][^a] by") && m.contains("[^a]: a few towns were"), "{m}");
+}
+#[test]
+fn only_task_lists_get_checkboxes() {
+    let m = doc("<ul><li><input type=\"checkbox\" checked disabled> Measure the river</li><li><p><input type=\"checkbox\"> Write the report</p></li></ul>");
+    assert!(m.contains("- [x] Measure the river\n- [ ] Write the report"), "{m}");
+    let m = doc("<ol><li><input type=\"checkbox\" id=\"f1\"><div><label for=\"f1\"></label><p>The first reply in the thread, which is long enough to keep.</p></div><ol><li><input type=\"checkbox\" id=\"f2\"><div><p>The second reply, which answers the first one at length.</p></div></li></ol></li></ol>");
+    assert!(m.contains("1. The first reply") && m.contains("\n   1. The second reply"), "{m}");
+    let m = doc("<ol><li><input type=\"checkbox\"> Measure the river<ul><li>At the bridge</li></ul></li></ol>");
+    assert!(m.contains("1. [ ] Measure the river\n   - At the bridge"), "{m}");
+}
+#[test]
+fn flags_shells_and_robot_blocks() {
+    let warn = |h: &str| extract(h, &Options::default()).warning;
+    let head = "<title>Rivers</title><meta name=description content=\"A long description of the video about rivers, which says what it covers and who made it, in twenty words or so.\">";
+    let js = "<script src=a.js></script><script src=b.js></script>";
+    assert_eq!(warn(&format!("<head>{head}</head><body><div id=app></div>{js}</body>")), Some("needs_js"));
+    assert_eq!(warn(&format!("<head>{head}</head><body><img src=/river.jpg></body>")), None);
+    let menu: String =
+        ["Rivers", "Lakes", "Canals", "Bridges", "Maps", "Boats", "Tools", "Compare", "Popular", "Latest"]
+            .iter()
+            .map(|x| format!("<li><a href=/{x}>{x}</a></li>"))
+            .collect();
+    let menu = format!("<body><div class=nav><ul>{menu}</ul><ul>{menu}</ul></div><div data-app=page></div>");
+    assert_eq!(warn(&format!("{menu}{js}")), Some("needs_js"));
+    assert_eq!(warn(&menu), None);
+    let details =
+        "<p>Please include the details below when you report this problem to the people who run the site.</p>"
+            .repeat(6);
+    assert_eq!(warn(&format!("<title>Error</title><h1>Error</h1><p>We think this request is automated, so it was not served.</p>{details}")), Some("challenge"));
+}
+#[test]
+fn headings_made_of_a_button_or_permalink_stay() {
+    let m = doc("<h3><button aria-expanded=false>When is the river high?</button></h3><p>Mostly in April, once the snow has melted in the hills.</p><h3><a class=\"heading-anchor\" href=\"#low\">When is the river low?</a></h3><p>Mostly in August, after weeks without any rain at all.</p><h3>Floods <button>Copy link</button><a class=\"headerlink\" href=\"#f\">#</a></h3><p>Two floods were recorded in the last ten years.</p>");
+    assert!(m.contains("### When is the river high?\n") && m.contains("### When is the river low?\n"), "{m}");
+    assert!(m.contains("### Floods\n"), "{m}");
+}
+#[test]
+fn folded_questions_belong_to_the_article() {
+    let cards: String = ["Ten bridges to see", "The best boats", "Maps for walkers", "Canals and locks"]
+        .iter()
+        .map(|x| format!("<div class=\"card\"><a href=\"/x\"><h3>{x}</h3><span>5 min read</span></a></div>"))
+        .collect();
+    let cards = format!("<div class=\"related cards\"><h2>Keep reading</h2>{cards}</div>");
+    // the classes and cards pull the score of the folded part below the cut-off, as on the pages where this was seen
+    let page = |c: &str, inside: &str, after: &str| {
+        let pad = PAD.repeat(6);
+        md(&format!("<html><head><title>Annual review of rivers</title></head><body><div><h1>Annual review of rivers</h1>{pad}{cards}{cards}<section class=\"related promo sidebar widget {c}\">{inside}</section>{cards}</div><footer>{after}<p>© 2026 Rivers.</p></footer></body></html>"))
+    };
+    let faq = |c: &str| {
+        let q = [
+            ("Is the river safe to swim in?", "Yes, from June to September. Check the flags at the bridge first."),
+            ("Where can I park?", "There are two car parks by the mill. Both are free."),
+            ("Can I bring a dog?", "Dogs are welcome on a lead. They may not enter the water."),
+        ];
+        let q = q.map(|(q, a)| format!("<details class=\"card {c}\"><summary>{q}</summary><p>{a}</p></details>"));
+        format!("<h2>Questions</h2>{}", q.concat())
+    };
+    // whole group dropped; only the questions dropped
+    for c in ["meta share newsletter", ""] {
+        let m = page(c, &faq(c), "");
+        for x in [
+            "## Questions",
+            "Is the river safe",
+            "from June",
+            "Where can I park?",
+            "two car parks",
+            "a dog?",
+            "Dogs are",
+        ] {
+            assert!(m.contains(x), "{x}: {m}");
+        }
+        assert!(!m.contains("Ten bridges"), "{m}");
+    }
+    assert!(!page("", "", &faq("")).contains("Dogs are"));
+    let m = page("filter", "<details><summary>Size</summary><ul><li>Small</li><li>Large</li></ul></details><details><summary>Colour</summary><ul><li>Red</li><li>Blue</li></ul></details>", "");
+    assert!(!m.contains("Small") && !m.contains("Colour"), "{m}");
+}
+#[test]
+fn a_list_that_was_announced_is_kept() {
+    let list = "<div class=\"related widget\"><p>The owner then takes the following steps, in this order, before the end of the month:</p><ol class=\"card-meta\"><li>Mail the team</li><li>Call the office</li><li>Close the ticket</li></ol></div>";
+    let m = doc(list);
+    assert!(m.contains("1. Mail the team\n2. Call the office\n3. Close the ticket"), "{m}");
+}
+#[test]
+fn flags_verdict_pages_but_not_articles_about_them() {
+    let warn = |h: &str| extract(h, &Options::default()).warning;
+    let cf = "<h1>Sorry, you have been blocked</h1><h2>You are unable to access example.com</h2><h2>Why?</h2><p>This website is using a security service to protect itself from online attacks. ";
+    let more = "Several actions could trigger this block, such as a certain word or a malformed request. ".repeat(6);
+    let end = "</p><h2>What can I do?</h2><p>Write to the owner of the site and say what you were doing.</p>";
+    assert_eq!(warn(&format!("<title>Attention</title>{cf}{more}{end}")), Some("challenge"));
+    assert_eq!(warn(&format!("<title>Fixing the block page</title><h1>Fixing the block page</h1><p>Some of our readers see a page that starts like this when they open our site at work.</p><blockquote>{cf}</p></blockquote><p>{more}{end}")), None);
+    assert_eq!(warn("<title>Client</title><body><p>A required part of this site couldn\u{2019}t load. Please check your connection or try a different browser.</p>"), Some("challenge"));
+    assert_eq!(
+        warn("<title>Cookies</title><body><p>Enable cookies for example.com and reload this page to continue.</p>"),
+        Some("challenge")
+    );
+    assert_eq!(warn(&page("<p>It said: enable cookies for example.com and reload. A required part of this site couldn't load, it added.</p>")), None);
+    let form = "<title>Site</title><body><main><form></form></main>";
+    assert_eq!(warn(&format!("<script>solve()</script>{form}")), Some("needs_js"));
+    assert_eq!(warn(form), None);
+    assert_eq!(warn(&format!("<script type=\"application/ld+json\">{{}}</script>{form}")), None);
+    assert_eq!(warn("<script src=\"/_Incapsula_Resource?x=1\"></script><body><iframe></iframe>"), Some("challenge"));
+}
+#[test]
+fn source_viewers_built_from_plain_elements() {
+    let src = ["fn main() {", "    let a = 1 &lt; 2;", "", "    // * not a list", "    print(a_b_c);", "}"];
+    // numbers and lines in groups of three, as viewers that draw long files in pieces do
+    let col = |c: &str, l: Vec<String>| {
+        let g = l.chunks(3).map(|g| format!("<div>{}</div>", g.concat())).collect::<String>();
+        format!("<div class={c}>{g}</div>")
+    };
+    let nums = |n: usize| (1..=n).map(|i| format!("<div class=no>{i}</div>")).collect::<Vec<_>>();
+    let view = |c: &str| {
+        let lines = src.iter().map(|l| format!("<div>{l}</div>\n")).collect();
+        page(&format!("<div>{}{}</div>", col("numbers", nums(6)), col(c, lines)))
+    };
+    let code = "fn main() {\n    let a = 1 < 2;\n\n    // * not a list\n    print(a_b_c);\n}";
+    let m = md(&view("code-lines"));
+    assert!(m.contains(&format!("\n\n```\n{code}\n```\n\n")) && !m.contains("\n1\n"), "{m}");
+    let o = |format| extract(&view("code-lines"), &Options { format, ..Default::default() }).content;
+    assert!(o(Format::Text).contains(&format!("\n\n{code}\n\n")), "{}", o(Format::Text));
+    assert!(o(Format::Html).contains("<pre><code>fn main() {\n    let a = 1 &lt; 2;\n\n"), "{}", o(Format::Html));
+    // a table of ranks beside names, and numbered verses, are not source code
+    assert!(!md(&view("teams")).contains("```"));
+    let verses = (1..6).map(|i| {
+        format!("<div class=code><div>{i}</div><div>The river rose on day {i} and the mill stood still.</div></div>")
+    });
+    let m = md(&page(&verses.collect::<String>()));
+    assert!(!m.contains("```") && m.contains("\n4\n") && m.contains("day 4"), "{m}");
+}
+#[test]
+fn kept_questions_bring_their_answers() {
+    let q = [
+        ("Is the river safe to swim in?", "Yes, from June to September. Check the flags at the bridge first."),
+        ("Where can I park?", "There are two car parks by the mill. Both are free."),
+        ("Can I bring a dog?", "Dogs are welcome on a lead. They may not enter the water."),
+    ];
+    let faq = |a: &str| {
+        let q = q.map(|(q, t)| format!("<li><div class=faq-question>{q}</div><div class=\"{a}\">{t}</div></li>"));
+        doc(&format!(
+            "<ul>{}</ul><div class=\"related promo widget\">More from the valley and its people</div>",
+            q.concat()
+        ))
+    };
+    let m = faq("related promo widget share sidebar newsletter cookie");
+    for x in ["Is the river safe", "from June", "Where can I park?", "two car parks", "a dog?", "Dogs are"] {
+        assert!(m.contains(x), "{x}: {m}");
+    }
+    assert!(!m.contains("More from the valley"), "{m}");
+}
+#[test]
+fn captions_of_kept_tables() {
+    let m = doc("<figure><figcaption class=\"credit share\">Table 1: Flow by month</figcaption><div><table><tr><th>Month</th><th>Flow</th></tr><tr><td>May</td><td>12</td></tr><tr><td>June</td><td>9</td></tr></table></div></figure>");
+    assert!(m.contains("Table 1: Flow by month\n\n| Month | Flow |"), "{m}");
+}
+/// Keeps only what the model is surest of, to put blocks of a small page on either side of the cut-off.
+fn strict(h: &str) -> String {
+    let o = Options { url: Some("https://example.com/a".into()), recall_bias: -0.7, ..Default::default() };
+    extract(h, &o).content
+}
+#[test]
+fn paragraphs_dropped_inside_a_run() {
+    let boat = |i: usize| {
+        format!("<p>Boat {i}. The last ferry ran in 1961, when the new road opened and people no longer needed to wait for the tide.</p>{}", "<div>7.5</div><div>Boat</div>".repeat(6))
+    };
+    // these read like a footer, so they score below the rest
+    let a = "<a href=/x>Subscribe to our newsletter, follow</a> us and share: that is what the footer says. All rights reserved, privacy policy, terms of use, log in.";
+    let b = "<a href=/x>Copyright notices, cookie policy, contact</a> us, sitemap, privacy policy and terms of service fill the rest. Click here to subscribe or log in.";
+    let run = |a: &str, b: &str| {
+        strict(&format!("<title>Boats</title><main><article><h1>Boats</h1><div class=\"footer menu\">{}{}{a}{b}{}{}</div></article></main>", boat(1), boat(2), boat(3), boat(4)))
+    };
+    let m = run(&format!("<p>{a}</p>"), &format!("<p>{b}</p>"));
+    for x in ["Boat 1", "Boat 2", "is what the footer says", "service fill the rest", "Boat 4"] {
+        assert!(m.contains(x), "{x}: {m}");
+    }
+    // the same text twice, and a paragraph that is not one of the run
+    let m = run(&format!("<p>{a}</p>"), &format!("<p>{a}</p>"));
+    assert_eq!(m.matches("is what the footer says").count(), 1, "{m}");
+    let m = run(&format!("<p>{a}</p>"), &format!("<p class=newsletter>{b}</p>"));
+    assert!(m.contains("is what the footer says") && !m.contains("service fill the rest"), "{m}");
+}
+#[test]
+fn settings_left_in_the_page() {
+    let m = md(&page("<div><section name=grid>{\"width\":1200,\"line\":40}</section><section name=wide>true</section><section name=min>767</section><section name=font>[{\"css\": \"p {margin: 0}\"}]</section></div><p>In 1961 the answer was</p><p>42</p>"));
+    for x in ["width", "true", "767", "css"] {
+        assert!(!m.contains(x), "{x}: {m}");
+    }
+    assert!(m.contains("\n42\n") && m.contains("closing paragraph"), "{m}");
+    // JSON shown to the reader
+    let m = md(&page("<p>The server sends an object such as {\"a\": 1} back:</p><pre>{\"width\": 1200}</pre><p>{\"height\": 800}</p><div>{see the note} on page 4</div>"));
+    for x in ["{\"a\": 1}", "```\n{\"width\": 1200}\n```", "\"height\": 800", "{see the note}"] {
+        assert!(m.contains(x), "{x}: {m}");
+    }
+}
+#[test]
+fn tabs_hidden_until_their_script_runs() {
+    let tabs = |t: &str| {
+        strict(&page(&format!("<h2>Create the boat</h2><{t}><dl style=\"display: none\"><dt>Console</dt><dd><ol><li><p>Open the boat console and sign in.</p></li><li><p>Choose Create boat, enter a name and wait until the boat is ready.</p></li></ol></dd><dt>CLI</dt><dd><p>Run the create command with the name of the boat.</p><pre>boat create --name heron</pre></dd></dl></{t}>")))
+    };
+    let m = tabs("doc-tabs");
+    for x in ["Open the boat console", "Choose Create boat", "Run the create command", "boat create --name heron"] {
+        assert!(m.contains(x), "{x}: {m}");
+    }
+    assert!(!tabs("div").contains("Choose Create boat"));
+}
+const TIDES: &str = "The tide in the estuary turns twice a day, and the ferry can only cross for two hours on either side of high water. Before the bridge was built, families on the north bank kept a lamp in the window so that the last boat could find the landing in fog.";
+/// A page that is drawn by script, with `data` in it.
+fn shell(data: &str) -> String {
+    format!("<html><head><title>Life on the estuary</title><meta name=description content=\"A short note.\"><script src=a.js></script></head><body><div id=root></div>{data}<script src=b.js></script></body></html>")
+}
+fn load(h: &str, format: Format) -> pagemarrow::Extracted {
+    extract(h, &Options { url: Some("https://a.com/notes/life-on-the-estuary".into()), format, ..Default::default() })
+}
+#[test]
+fn text_that_is_only_in_data() {
+    let more = "A second text says that the mill closed in 1961, when the new road opened and nobody needed to wait for the water any more.";
+    let post = format!(
+        r#"{{"post":{{"title":"Life on the estuary","body":"<p>{TIDES}</p><h2>The mill</h2><p>{more} <a href='/mill'>Map</a></p>"}},"related":[{{"title":"Ten boats","body":"<p>Unrelated words about ten boats for sale.</p>"}}]}}"#
+    );
+    let esc = post.replace('&', "&amp;").replace('"', "&quot;");
+    let flight = |s: &str| format!("<script>self.__next_f.push([1,{}])</script>", serde_json::json!(s));
+    let row = format!("<p>{TIDES}</p><h2>The mill</h2><p>{more} <a href='/mill'>Map</a></p>\n");
+    let rows = format!("1:\"$Sreact.fragment\"\n16:T{:x},{row}7:[\"$\",\"$L1\",null,{{\"data\":{{\"title\":\"Life on the estuary\",\"content\":\"$16\"}}}}]\n", row.len());
+    for data in [
+        format!("<script id=__NEXT_DATA__ type=application/json>{post}</script>"),
+        format!("<script>var a = {{b: 1}}; window.__STATE__ = {post};\nstart()</script>"),
+        format!("<script>window.__STATE__ = JSON.parse({})</script>", serde_json::json!(post)),
+        format!("<div data-vue=App data-props=\"{esc}\"></div>"),
+        flight(&rows[..200]) + &flight(&rows[200..]),
+    ] {
+        let r = load(&shell(&data), Format::Markdown);
+        let want = format!("# Life on the estuary\n\n{TIDES}\n\n## The mill\n\n{more} [Map](https://a.com/mill)\n");
+        assert_eq!((r.content.as_str(), r.warning), (want.as_str(), None), "{data}");
+        let r = load(&shell(&data), Format::Text).content;
+        assert!(
+            r.starts_with("Life on the estuary\n\nThe tide") && r.contains("\n\nThe mill\n\n") && !r.contains('<'),
+            "{r}"
+        );
+    }
+    // a normal article stays as it is
+    let data = format!("<script type=application/json>{post}</script>");
+    assert_eq!(md(&page(&data)), md(&page("")));
+}
+#[test]
+fn steps_that_are_only_in_data() {
+    let how = |end: &str| {
+        shell(&format!(
+            r#"<script type="application/ld+json">{{"@type":"HowTo","name":"Life on the estuary","description":"A short note.","step":[{{"name":"Wait","text":"{TIDES}"}},{{"name":"Cross & land","text":"Row to the far bank.\nTie the boat to the ring by the steps and carry the lamp up to the house{end}"}}]}}</script>"#
+        ))
+    };
+    let r = load(&how("."), Format::Markdown);
+    assert!(r.content.contains("\n\n## Cross & land\n\nRow to the far bank.  \nTie the boat"), "{}", r.content);
+    assert_eq!(r.warning, None);
+    // the data has only the beginning
+    let r = load(&how("…"), Format::Markdown);
+    assert!(r.content.contains("Tie the boat"), "{}", r.content);
+    assert_eq!(r.warning, Some("needs_js"));
+}
+#[test]
+fn a_post_cut_off_in_its_description() {
+    let d = TIDES.split_whitespace().take(14).collect::<Vec<_>>().join(" ");
+    let data = format!(
+        r#"<script type="application/json">{{"a":[{{"message":{{"text":"Another post about something else that is just as long as the first."}}}},{{"message":{{"text":"{TIDES}"}}}}]}}</script>"#
+    );
+    let r = load(&shell(&data).replace("A short note.", &format!("{d}...")), Format::Markdown);
+    assert_eq!((r.content.trim(), r.warning), (TIDES, None));
+}
+#[test]
+fn data_that_is_not_the_page() {
+    let long = format!("<p>{TIDES} {TIDES}</p>").replace("lamp", "light");
+    let deep = "[".repeat(100_000);
+    let good = format!(
+        r#"<script type="application/json">{{"title":"Life on the estuary","body":"<p>{TIDES}</p><p>{TIDES} So they say.</p>"}}</script>"#
+    );
+    for data in [
+        // interface text and translations, even beside the title
+        format!(
+            r#"<script type="application/json">{{"title":"Life on the estuary","translations":{{"help_text":"{TIDES} {TIDES}"}},"cookieConsent":{{"title":"Life on the estuary","body":"{long}"}}}}</script>"#
+        ),
+        format!(r#"<script>window.i18n = {{"help":{{"title":"How to ask for help","text":"{long}"}}}}</script>"#),
+        // another page, on this site and on another one
+        format!(
+            r#"<script type="application/json">{{"url":"/notes/other","title":"Ten boats","body":"{long}"}}</script>"#
+        ),
+        format!(
+            r#"<script type="application/json">{{"url":"https://b.com/notes/life-on-the-estuary","body":"{long}"}}</script>"#
+        ),
+        // broken off, wrong or hostile
+        format!(r#"<script type="application/json">{{"title":"Life on the estuary","body":"{long}"</script>"#),
+        format!(r#"<script>window.a = {{"title":"Life on the estuary","body":"{long}", b: undefined}}</script>"#),
+        format!("<script>x = {deep}</script><script>é = [\"é</script><script>= {{\"é\n\nü</script>"),
+        format!("<div data-a=\"{deep}\" data-b='[{{</div>"),
+        format!("<script>self.__next_f.push([1,\"1:Tffffffffffffffff,é\\n2:T1,é\\n3:T-1,\\n:{deep}\"])</script>"),
+    ] {
+        let r = load(&shell(&data), Format::Markdown);
+        assert_eq!(
+            (r.content.as_str(), r.warning),
+            ("A short note.\n", Some("needs_js")),
+            "{}",
+            &data[..data.len().min(300)]
+        );
+        let r = load(&shell(&(good.clone() + &data)), Format::Markdown);
+        assert!(
+            r.content.contains("So they say.") && !r.content.contains("light") && r.warning.is_none(),
+            "{}",
+            r.content
+        );
+    }
+}
+#[test]
+fn video_descriptions() {
+    let video = |details: &str, data: &str| {
+        format!("<html><head><title>- YouTube</title><meta name=description content=\"Enjoy the videos.\"></head><body><script>var ytInitialPlayerResponse = null;</script><script>var ytInitialPlayerResponse = {{\"videoDetails\":{details},\"microformat\":{{\"playerMicroformatRenderer\":{{\"publishDate\":\"2024-05-06T07:00:00-07:00\"}}}}}};var meta = 1;</script><script>var ytInitialData = {data};</script></body></html>")
+    };
+    let marks = r#"{"playerOverlays":{"playerOverlayRenderer":{"decoratedPlayerBarRenderer":{"decoratedPlayerBarRenderer":{"playerBar":{"multiMarkersPlayerBarRenderer":{"markersMap":[{"key":"A","value":{"chapters":[{"chapterRenderer":{"title":{"simpleText":"The oars"},"timeRangeStartMillis":0}},{"chapterRenderer":{"title":{"simpleText":"The knot"},"timeRangeStartMillis":3725000}}]}}]}}}}}}}"#;
+    let v = video(
+        r#"{"title":"Rowing & knots","author":"Boat Club","shortDescription":"Short <b>film</b>.\n0 fees\n\nMap: https://a.com/map"}"#,
+        marks,
+    );
+    let r = load(&v, Format::Markdown);
+    assert_eq!(r.content, "# Rowing & knots\n\nShort \\<b>film\\</b>.  \n0 fees\n\nMap: https://a.com/map\n\n## Chapters\n\n- 0:00 The oars\n- 1:02:05 The knot\n");
+    assert_eq!(
+        (r.warning, r.meta.title.as_deref(), r.meta.author.as_deref()),
+        (None, Some("Rowing & knots"), Some("Boat Club"))
+    );
+    assert_eq!(r.meta.published.as_deref(), Some("2024-05-06T07:00:00-07:00"));
+    assert_eq!(load(&v, Format::Text).content, "Rowing & knots\n\nShort <b>film</b>.\n0 fees\n\nMap: https://a.com/map\n\nChapters\n\n0:00 The oars\n1:02:05 The knot\n");
+    let h = load(&v, Format::Html).content;
+    assert!(h.contains("&lt;b>film") || h.contains("&lt;b&gt;film"), "{h}");
+    // chapters that the description lists already
+    let v = video(r#"{"title":"Rowing","shortDescription":"0:00 The oars\n1:02:05 The knot"}"#, marks);
+    assert!(!load(&v, Format::Markdown).content.contains("Chapters"));
+    // only the panel beside the video has the text
+    let panel = r#"{"engagementPanels":[{"engagementPanelSectionListRenderer":{"content":{"structuredDescriptionContentRenderer":{"items":[{"videoTitleHeaderViewModel":{"videoTitle":{"content":"Rowing"}}},{"videoDescriptionHeaderRenderer":{"channel":{"simpleText":"Boat Club"}}},{"expandableVideoDescriptionBodyRenderer":{"attributedDescriptionBodyText":{"content":"Two oars."}}}]}}}}]}"#;
+    let r = load(&video("null", panel), Format::Markdown);
+    assert_eq!((r.content.as_str(), r.meta.author.as_deref()), ("# Rowing\n\nTwo oars.\n", Some("Boat Club")));
+    // broken off
+    let cut =
+        shell("<script>var ytInitialPlayerResponse = {\"videoDetails\":{\"title\":\"A\",\"shortDescription\"</script>");
+    assert_eq!(load(&cut, Format::Markdown).warning, Some("needs_js"));
+    // no description
+    assert_eq!(
+        load(&video(r#"{"title":"Rowing","shortDescription":""}"#, "{}"), Format::Markdown).warning,
+        Some("needs_js")
+    );
+}
+#[test]
+fn html_from_data_is_safe() {
+    let data = serde_json::json!({"title": "Life on the estuary", "body": format!("<p onclick=x()>{TIDES}</p><script>alert(1)</script><img src=x onerror=alert(1)><iframe src=\"javascript:alert(1)\"></iframe><p><a href=\"javascript:alert(1)\">A link</a> to a place on the north bank of the estuary, &lt;script&gt; and all, with a view of the ferry.</p>")});
+    let r = load(
+        &shell(&format!(
+            "<div data-props=\"{}\"></div>",
+            data.to_string().replace('&', "&amp;").replace('"', "&quot;")
+        )),
+        Format::Html,
+    );
+    assert!(r.warning.is_none() && r.content.contains("north bank"), "{}", r.content);
+    for x in ["javascript:", "onclick", "onerror", "<script", "<iframe"] {
+        assert!(!r.content.contains(x), "{x}: {}", r.content);
+    }
+}

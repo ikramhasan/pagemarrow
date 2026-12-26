@@ -11,6 +11,8 @@ Afterwards code, table cells and headings inside kept text are filled in, and fo
 
 The 257 KB model is embedded. Training data: WCXB dev (CC-BY-4.0, Murrough Foley) and WebMainBench (Apache-2.0).
 
+When the result is a client-rendered shell (`needs_js`, or almost no text), `embedded.rs` looks for the text in the page's data: JSON in scripts, `name = {...}` assignments, data-* attributes and Next.js flight rows. It takes text only from an object whose title or address is that of the page, skips interface text, settings and related items, and otherwise leaves the result and its warning alone. YouTube has a small reader of its own. If the data holds only the beginning of the text, the warning stays. Pages that extract normally never reach this step.
+
 Only the choice of blocks is learned. Parsing, Markdown, footnotes, code, maths and metadata are ordinary code.
 
 | Path | |
