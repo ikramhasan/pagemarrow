@@ -86,7 +86,7 @@ async function sample() {
   }
   const bad = todo.filter(failed)
   // the same few words from three sites are a host's block page, which depends on the address we ask from
-  const wall = (l) => l.got && bad.filter((x) => x.got === l.got).length >= 3
+  const wall = (l) => l.words > 0 && l.got && bad.filter((x) => x.got === l.got).length >= 3
   for (const l of bad) if (reading(l) && wall(l)) l.result = 'same page as other sites'
   const groups = { reading: bad.filter(reading), fetching: bad.filter((l) => !reading(l)) }
   const over = Object.keys(groups).filter((k) => groups[k].length > LIMIT[k] * todo.length)
