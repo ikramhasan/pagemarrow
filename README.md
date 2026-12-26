@@ -84,8 +84,10 @@ The WCXB lead over rs-trafilatura is not statistically significant, and Scraping
 ## Try it on a link
 
 ```sh
-(cd bindings/node && npm run build) && node site/server.mjs   # http://localhost:4177
+(cd bindings/node && npm run build) && npm ci --prefix site && node site/server.mjs   # http://localhost:4177
 ```
+
+The site's fetcher also reads PDFs, and falls back to the open APIs of PubMed, PMC and Stack Exchange when their pages are refused. Set `USER_AGENT` to say who runs it.
 
 ## More
 

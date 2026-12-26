@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
+import http from 'node:http'
+import https from 'node:https'
+import { Readable } from 'node:stream'
 import test from 'node:test'
-import { getPage, isPrivate, normalise } from './fetch.mjs'
+import zlib from 'node:zlib'
+import { getPage, isPrivate, jar, normalise } from './fetch.mjs'
 
 test('private addresses are recognised', () => {
   for (const ip of [
@@ -29,4 +34,133 @@ test('links are normalised', () => {
   assert.equal(normalise('https:/example.com').href, 'https://example.com/')
   assert.throws(() => normalise('localhost'), /public link/)
   assert.throws(() => normalise('not a link'))
+})
+
+/** What getPage makes of one response. Only the connection is redirected, to a local server. */
+async function served(t, headers, body) {
+  const s = http.createServer((_, r) => r.writeHead(200, { 'content-type': 'text/html', ...headers }).end(body))
+  await new Promise((ok) => s.listen(0, '127.0.0.1', ok))
+  const get = http.get
+  t.mock.method(http, 'get', (_, o, ok) =>
+    get({ ...o, lookup: undefined, host: '127.0.0.1', port: s.address().port }, ok),
+  )
+  try {
+    return (await getPage('http://example.com/')).html.toString()
+  } finally {
+    t.mock.restoreAll()
+    s.close()
+  }
+}
+const html = `<p>${Array.from({ length: 20000 }, (_, i) => i).join(' ')}</p>`
+
+test('large headers are accepted, up to a limit', async (t) => {
+  assert.equal(await served(t, { 'content-security-policy': 'a'.repeat(40000) }, html), html)
+  await assert.rejects(served(t, { 'content-security-policy': 'a'.repeat(100000) }, html), /HPE_HEADER_OVERFLOW/)
+})
+
+test('compressed pages are read in full', async (t) => {
+  const gz = zlib.gzipSync(html)
+  // the same with a file name in the header
+  const named = Buffer.concat([
+    gz.subarray(0, 3),
+    Buffer.from([8]),
+    gz.subarray(4, 10),
+    Buffer.from('a.html\0'),
+    gz.subarray(10),
+  ])
+  const note = Buffer.from('\n<!-- made smaller by a plugin -->')
+  for (const [enc, b] of [
+    ['gzip', gz],
+    ['gzip', Buffer.concat([gz, note])],
+    ['x-gzip', Buffer.concat([named, note])],
+    ['deflate', zlib.deflateSync(html)],
+    ['deflate', zlib.deflateRawSync(html)],
+    ['br', zlib.brotliCompressSync(html)],
+  ])
+    assert.equal(await served(t, { 'content-encoding': enc }, b), html, enc)
+  const two = Buffer.concat([zlib.gzipSync('<p>one'), zlib.gzipSync(' two')])
+  assert.equal(await served(t, { 'content-encoding': 'gzip' }, two), '<p>one two')
+  await assert.rejects(served(t, { 'content-encoding': 'gzip' }, 'not compressed at all'), /Z_DATA_ERROR/)
+})
+
+test('the size limit counts decompressed bytes', async (t) => {
+  const big = zlib.gzipSync(Buffer.alloc(21e6, 97))
+  for (const b of [big, Buffer.concat([big, Buffer.from('\n<!-- -->')])])
+    await assert.rejects(served(t, { 'content-encoding': 'gzip' }, b), /larger than 20 MB/)
+})
+
+/** Answer requests in turn with `replies`, each [status, headers, body] or an error code. Returns what was asked. */
+function replies(t, list) {
+  const asked = [],
+    make = (u, o, ok) => {
+      asked.push([u.href, o.headers.cookie])
+      const x = list[Math.min(asked.length, list.length) - 1],
+        r = new EventEmitter()
+      r.destroy = (e) => e && r.emit('error', e)
+      setImmediate(() => {
+        if (typeof x === 'string') return r.emit('error', Object.assign(new Error(x), { code: x }))
+        ok(Object.assign(Readable.from([Buffer.from(x[2] || '')]), { statusCode: x[0], headers: x[1] }))
+      })
+      return r
+    }
+  t.mock.method(http, 'get', make)
+  t.mock.method(https, 'get', make)
+  return asked
+}
+const OK = [200, { 'content-type': 'text/html' }, '<p>fine']
+
+test('passing failures are tried once more, refusals are not', async (t) => {
+  for (const [first, n] of [
+    ['ECONNRESET', 2],
+    [[503, {}], 2],
+    [[429, { 'retry-after': '0' }], 2],
+    [[429, {}], 1],
+    [[429, { 'retry-after': '60' }], 1],
+    [[403, {}], 1],
+  ]) {
+    const asked = replies(t, [first, OK])
+    const p = await getPage('https://example.com/')
+    assert.equal(asked.length, n, JSON.stringify(first))
+    assert.equal(p.status, n === 2 ? 200 : first[0])
+    t.mock.restoreAll()
+  }
+  const asked = replies(t, ['ECONNRESET'])
+  await assert.rejects(getPage('https://example.com/'), /ECONNRESET/)
+  assert.equal(asked.length, 2)
+})
+
+test('www is tried when the bare name does not work', async (t) => {
+  const asked = replies(t, ['ERR_TLS_CERT_ALTNAME_INVALID', OK])
+  assert.equal((await getPage('https://example.com/a?b')).url, 'https://www.example.com/a?b')
+  assert.equal(asked.length, 2)
+  t.mock.restoreAll()
+  const again = replies(t, ['ERR_TLS_CERT_ALTNAME_INVALID'])
+  await assert.rejects(getPage('https://www.example.com/'), /ALTNAME/)
+  assert.equal(again.length, 1)
+})
+
+test('cookies last for one chain of redirects', async (t) => {
+  const asked = replies(t, [[302, { location: '/b', 'set-cookie': ['a=1; Path=/', 'x=2; Domain=other.com'] }], OK])
+  await getPage('https://example.com/a')
+  assert.deepEqual(asked[1], ['https://example.com/b', 'a=1'])
+  const j = jar()
+  j.store(new URL('https://a.example.com/'), ['s=1; Secure; Domain=example.com', 'h=2', 'c=3; Domain=com'])
+  assert.equal(j.header(new URL('https://b.example.com/')), 's=1')
+  assert.equal(j.header(new URL('http://a.example.com/')), 'h=2')
+  assert.equal(j.header(new URL('https://notexample.com/')), '')
+})
+
+test('PDF and text files are told apart from pages', async (t) => {
+  const kind = async (type, body) => {
+    replies(t, [[200, { 'content-type': type }, body]])
+    const p = await getPage('https://example.com/f')
+    t.mock.restoreAll()
+    return p.kind
+  }
+  assert.equal(await kind('application/pdf', '%PDF-1.4 x'), 'pdf')
+  assert.equal(await kind('application/octet-stream', '%PDF-1.4 x'), 'pdf')
+  assert.equal(await kind('text/markdown', '# Title'), 'text')
+  assert.equal(await kind('text/plain', '<!doctype html><p>x'), 'html')
+  await assert.rejects(kind('application/octet-stream', 'MZ'), /not a web page/)
+  await assert.rejects(kind('application/json', '{}'), /not a web page/)
 })

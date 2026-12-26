@@ -19,6 +19,9 @@ const LINKS = [
 const WARN = {
   challenge: 'This site answered with a bot check, so this is probably not the real page.',
   needs_js: 'This page is built by JavaScript in the browser, so there was little or nothing to extract.',
+  scanned: 'This PDF is made of pictures of pages, so there was little or no text to read.',
+  garbled: 'The fonts in this PDF do not say which letters they draw, so the text is unreadable.',
+  cut: 'This PDF is very long. Only the first 500 pages were read.',
 }
 const ms = (x) => (x < 10 ? x.toFixed(2) + ' ms' : Math.round(x).toLocaleString() + ' ms'),
   el = (t, p = {}, ...c) => {
