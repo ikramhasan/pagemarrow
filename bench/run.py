@@ -23,9 +23,8 @@ def cmd(e):
     return [str(B / "py/.venv/bin/python"), str(B / "py/engines.py"), e]
 
 
-def main():
-    e, c = sys.argv[1:3]
-    to = float(sys.argv[4]) if len(sys.argv) > 4 else 20
+def run(command, e, c, to=20):
+    """Run one engine over a corpus into results/<c>/<e>.jsonl and return the number of errors."""
     d = R / "data/c" / c
     ids = [json.loads(l)["id"] for l in open(d / "gt.jsonl")]
     urls = {json.loads(l)["id"]: json.loads(l).get("url", "") for l in open(d / "gt.jsonl")}
@@ -35,7 +34,7 @@ def main():
     errs = 0
     with open(o / f"{e}.jsonl", "w") as f:
         while i < len(ids):
-            p = subprocess.Popen(cmd(e), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            p = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             s = selectors.DefaultSelector()
             s.register(p.stdout, selectors.EVENT_READ)
             first = True
@@ -73,7 +72,10 @@ def main():
             else:
                 p.stdin.close()
                 p.wait()
-    print(e, c, len(ids), "errors", errs)
+    print(e, c, len(ids), "errors", errs, file=sys.stderr)
+    return errs
 
 
-main()
+if __name__ == "__main__":
+    e, c = sys.argv[1:3]
+    run(cmd(e), e, c, float(sys.argv[4]) if len(sys.argv) > 4 else 20)

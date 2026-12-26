@@ -1,4 +1,5 @@
-"""WebMainBench -> corpora wmb_train / wmb_test (split by registrable domain). Strips every annotator artefact that leaks labels."""
+"""WebMainBench -> corpora wmb_train / wmb_test (split by registrable domain). Strips every annotator artefact that leaks labels.
+prep_wmb.py [split...] writes only those."""
 
 import hashlib
 import json
@@ -41,15 +42,19 @@ def clean(h):
 
 
 f = {}
-for s in ("wmb_train", "wmb_test"):
+m = {}
+for s in sys.argv[1:] or ("wmb_train", "wmb_test"):
     (R / f"data/c/{s}/html").mkdir(parents=True, exist_ok=True)
     f[s] = open(R / f"data/c/{s}/gt.jsonl", "w")
-n = {"wmb_train": 0, "wmb_test": 0}
+    m[s] = open(R / f"data/c/{s}/md.jsonl", "w")
+n = dict.fromkeys(f, 0)
 leak = 0
 for l in open(R / "data/dl_wmb/webmainbench.jsonl"):
     d = json.loads(l)
     dm = reg((urlsplit(d["url"]).hostname or d["track_id"]).removeprefix("www."))
     s = "wmb_test" if int(hashlib.md5(dm.encode()).hexdigest(), 16) % 100 < 18 else "wmb_train"
+    if s not in f:
+        continue
     h = clean(d["html"])
     leak += bool(re.search(r"cc-select=|mark-selected|marked-t", h))
     i = d["track_id"]
@@ -68,5 +73,6 @@ for l in open(R / "data/dl_wmb/webmainbench.jsonl"):
         )
         + "\n"
     )
+    m[s].write(json.dumps({"id": i, "md": d["convert_main_content"] or ""}, ensure_ascii=False) + "\n")
     n[s] += 1
 print(n, "pages with residual marker:", leak)
