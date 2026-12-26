@@ -1,0 +1,12 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+[project]
+name = "pagemarrow"
+version = "0.1.0"
+description = "Fast main-content extraction from HTML to Markdown, HTML or text"
+requires-python = ">=3.9"
+readme = "../../README.md"
+license = "MIT"
+[tool.maturin]
+features = ["pyo3/extension-module"]

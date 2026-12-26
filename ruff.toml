@@ -1,0 +1,13 @@
+line-length = 120
+target-version = "py39"
+extend-exclude = ["vendor", "data"]
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]
+# E741, B007: short names in dense numeric scripts. E402: scripts extend sys.path before importing their neighbours. E501: long literals.
+ignore = ["B007", "E402", "E501", "E741"]
+
+[lint.per-file-ignores]
+# the experiment scripts share one namespace; closures are called within the same iteration
+"train/*" = ["F403", "F405", "B023"]
+"bench/score.py" = ["B023"]

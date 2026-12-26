@@ -1,0 +1,14 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "files": { "includes": ["site/**", "bindings/node/*", "bench/js/*.mjs", "*.json"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "complexity": { "noImportantStyles": "off" },
+      "style": { "useTemplate": "off", "noDescendingSpecificity": "off" }
+    }
+  }
+}

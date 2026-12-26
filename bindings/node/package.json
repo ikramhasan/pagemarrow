@@ -1,0 +1,21 @@
+{
+  "name": "pagemarrow",
+  "version": "0.1.0",
+  "description": "Fast main-content extraction from HTML to Markdown, HTML or text",
+  "license": "MIT",
+  "private": true,
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "pagemarrow.node"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test"
+  }
+}

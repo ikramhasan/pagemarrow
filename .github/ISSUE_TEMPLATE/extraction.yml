@@ -1,0 +1,17 @@
+name: A page comes out wrong
+description: Content is missing, or clutter was kept
+labels: [extraction]
+body:
+  - type: input
+    id: url
+    attributes: { label: Link }
+    validations: { required: true }
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+      description: Quote the text that is missing or should not be there.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version or commit }

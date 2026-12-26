@@ -1,0 +1,18 @@
+[package]
+name = "pagemarrow"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Fast main-content extraction from HTML to Markdown, HTML or text"
+readme = "../../README.md"
+keywords = ["html", "markdown", "extraction", "readability", "scraping"]
+categories = ["text-processing", "web-programming"]
+
+[dependencies]
+aho-corasick = "1"
+encoding_rs = "0.8"
+memchr = "2"
+serde_json.workspace = true

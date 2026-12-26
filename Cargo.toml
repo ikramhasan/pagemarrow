@@ -1,0 +1,31 @@
+[workspace]
+members = ["crates/pagemarrow", "crates/pagemarrow-dev", "bindings/python", "bindings/node"]
+# The bindings are cdylibs that need maturin or build.mjs to link, so plain `cargo test` leaves them out.
+default-members = ["crates/pagemarrow", "crates/pagemarrow-dev"]
+# Depends on third-party sources in vendor/, which are not in the repository.
+exclude = ["bench/rs", "vendor"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+authors = ["Ikram Hasan"]
+repository = "https://github.com/ikramhasan/pagemarrow"
+
+[workspace.dependencies]
+pagemarrow = { path = "crates/pagemarrow", version = "0.1.0" }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+
+# cargo build --profile profiling: release code with symbols
+[profile.profiling]
+inherits = "release"
+debug = 1
+strip = false

@@ -1,0 +1,16 @@
+# builds
+target/
+dist/
+node_modules/
+*.node
+.venv/
+__pycache__/
+
+# corpora, competitor sources and scores (see docs/benchmarks.md)
+/data/
+/vendor/
+/results/
+
+# local
+.tmp/
+.env*

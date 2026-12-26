@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Install - Widget docs</title></head><body><header><nav class="site-nav"><ul><li><a href="/">Home</a></li><li><a href="/news">News</a></li><li><a href="/shop">Shop</a></li><li><a href="/account">Sign in</a></li></ul></nav></header><div class="layout"><aside class="sidebar"><ul><li><a href="/docs/install">Install</a></li><li><a href="/docs/config">Configuration</a></li><li><a href="/docs/api">API</a></li></ul></aside>
+<main class="markdown"><h1>Install</h1><p>Widget runs on Linux, macOS and Windows. You need a recent version of the runtime, and about ten megabytes of disk space.</p>
+<h2 id="cli">Command line<a class="headerlink" href="#cli">¶</a></h2><p>Install the tool with the package manager, then check that it works by asking for the version:</p><div class="highlight"><pre><code class="language-bash">pkg install widget
+widget --version</code></pre></div>
+<h2>Library</h2><p>Import the package and call <code>run()</code> with a path. It returns the number of files that were changed:</p><pre><code class="language-python"><span class="k">import</span> widget
+
+n = widget.run("./src")
+print(n)</code></pre>
+<div class="admonition warning"><p class="admonition-title">Warning</p><p>Running the tool on a folder without a backup can overwrite your files.</p></div>
+<p>The running time grows with \(n \log n\), where n is the number of files.</p><h2>Citation</h2><pre><code>@software{widget, title={Widget}, year={2026}}</code></pre></main></div><footer><ul><li><a href="/privacy">Privacy policy</a></li><li><a href="/terms">Terms</a></li></ul><p>© 2026 Example Ltd. All rights reserved.</p></footer></body></html>

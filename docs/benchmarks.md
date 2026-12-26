@@ -1,0 +1,57 @@
+# Benchmarks
+
+Measured on 2026-12-26 with version 0.1.0.
+
+Word-level F1, official WCXB scorer. Pages from any domain in a held-out set were removed from training.
+
+| | WCXB test (511) | WebMainBench test domains (1,457) | WCEB (3,985) | ScrapingHub (181) | mean ms |
+|---|---|---|---|---|---|
+| **pagemarrow** | **0.905** | **0.887** | **0.926** | 0.945 (0.956 with `title=False`) | **1.13** |
+| rs-trafilatura | 0.891 | 0.767 | 0.822 | 0.951 | 31.7 |
+| webforai 5.3 | 0.879 | 0.871 | 0.900 | 0.928 | 53.0 |
+| trafilatura 2.4 | 0.864 | 0.832 | 0.903 | 0.948 | 27.9 |
+| defuddle | 0.863 | 0.781 | 0.819 | 0.930 | 167 |
+| websift | 0.842 | 0.739 | 0.805 | 0.937 | 5.9 |
+| dom_smoothie (Readability) | 0.841 | 0.820 | 0.884 | 0.953 | 3.4 |
+| Readability + linkedom | 0.838 | 0.821 | 0.853 | 0.954 | 29.7 |
+| resiliparse | 0.802 | 0.814 | 0.868 | 0.915 | 2.7 |
+
+Pages lost (F1 < 0.2) on WCXB test: pagemarrow 1.6%, webforai 2.0%, trafilatura 3.3%, defuddle 3.5%, rs-trafilatura 3.7%, Readability 5.5%.
+
+By WCXB page type, held-out: articles 0.949, documentation 0.960, forums 0.906, services 0.854, products 0.814, listings 0.804, collections 0.789 (rs-trafilatura: 0.951, 0.973, 0.836, 0.832, 0.777, 0.748, 0.775).
+
+Markdown structure on held-out WebMainBench pages (micro F1 against human-corrected Markdown, `bench/structure.py`):
+
+| | headings | list items | table rows | maths |
+|---|---|---|---|---|
+| **pagemarrow** | **0.776** | **0.677** | 0.514 | 0.645 |
+| webforai | 0.751 | 0.552 | **0.534** | 0.601 |
+| defuddle | 0.601 | 0.406 | 0.493 | 0.589 |
+| trafilatura | 0.506 | 0.338 | 0.433 | **0.689** |
+
+Structure on defuddle's own 250 fixtures (development score, see below): pagemarrow 0.86 (0.83 before the second pass, same scorer), webforai 0.58, trafilatura 0.55, Readability 0.35, defuddle 0.99.
+
+### What these numbers do not show
+- The WCXB lead over rs-trafilatura is not statistically significant (+0.015, 95% CI -0.003 to +0.031). WCXB and rs-trafilatura have the same author. The leads over webforai and trafilatura on WCXB, WebMainBench and WCEB are significant.
+- rs-trafilatura's lead on documentation is one page out of 42, typescriptlang.org/docs, an index whose link lists the label omits. Without the two worst pages the difference is +0.002 for pagemarrow.
+- ScrapingHub is a tie between the top tools. Its labels exclude titles.
+- The held-out sets have now been scored for more than one build. No setting was chosen on them, with one exception: always including the title was prompted by the aggregate count of missed headings on WebMainBench test pages.
+- The renderer was developed against the defuddle fixtures. The rest of the gap to defuddle there is mostly hand-written handling of single sites (X, Reddit, Mastodon, ChatGPT, Substack) and formatting conventions.
+- Shop, listing and collection labels are inconsistent. Labelling a WCXB dev product page with the rule its same-site sibling's label implies scores 0.77; collections 0.70 (`train/noise.py`). No parser can be expected to go far beyond that. On those pages pagemarrow scored 0.58 and 0.63 in cross-validation, so part of the gap is real.
+- Word F1 ignores order and structure. WCXB and WebMainBench labels are partly LLM-assisted or idiosyncratic on shops and listings, where every tool stays at 0.75-0.82.
+- Latency: i5-8400, 70 WCXB pages averaging 86 KB, one thread, minimum of 5 repeats, in process, on a machine with other work running.
+- Rerunning websift's own benchmark was not attempted; its README claims 0.069 ms on one small example page.
+
+## What the competition taught us
+- **Defuddle**: excellent Markdown, but relies on long English pattern lists and re-parses up to four times when it removes too much. That costs speed and non-English pages.
+- **Readability family**: assumes one article container, so forums, listings and shops collapse.
+- **trafilatura / rs-trafilatura**: strong on prose, drops structure (code languages, footnotes, maths).
+- **websift**: right idea (small tree model over blocks), but hash maps and scalar trees make it 5x slower than here on real pages.
+- Bot-check pages look like short articles to an extractor, hence `warning`.
+
+## Reproduce
+
+Corpora go in `data/`, competitors in `vendor/`, `bench/js/node_modules` and `bench/py/.venv`. None of them are in the repository. Put WebMainBench at `data/dl_wmb/webmainbench.jsonl` and WCEB at `data/dl_wceb/`, clone the other sources listed in `bench/prepare.py` into `vendor/`, then `cargo build --release`.
+
+`bench/prepare.py`, `bench/prep_wmb.py` (strips WebMainBench's annotator markers, which leak the answer), `bench/run.py <engine> <corpus>`, `bench/score.py <corpus> --by-type`, `bench/signif.py`, `bench/fixtures.py`, `bench/fuzz.py <seconds>`.
+Train: `bench/dump_tokens.sh wcxb_dev wmb_train`, `train/label.py wcxb_dev wmb_train`, `SUB=1 train/exp.py cache`, `train/exp.py run full:src=1,n=200` (writes `imp.npy`), `dump struct` for each list, `train/noise.py full` (finds cut-off labels), then `SUB=1 train/exp.py final engine/model/pagemarrow.bin src=1,n=600,d=7,top=125,clean=1,shop=1.5`. Decision rules are tested with `train/post2.py` and `train/both.py`, failures are read with `train/why.py`.
