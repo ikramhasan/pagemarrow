@@ -24,13 +24,16 @@ pub struct Render<'d, 'a> {
     pub title: Option<String>, // heading to leave out because it is reported as metadata
     notes: Map<u32, String>,   // footnote target node -> label
     refs: Map<u32, String>,    // reference anchor node -> label
+    backs: Map<&'a str, ()>,   // ids that links from a note back to its references point at
     seen_img: Vec<String>,
     /// Length of the outer prefix when a quote has just been opened, so the blank line before it is not quoted.
     fresh: Option<usize>,
     side: Vec<(String, String)>, // sidenotes collected while walking
     dead: &'d [(u32, u32)],
+    listings: Vec<(usize, usize)>,
     in_note: Option<String>,
     in_heading: bool,
+    whole: bool, // the heading is nothing but a button or its own permalink
 }
 fn cls<'a>(d: &Dom<'a>, i: usize) -> &'a str {
     d.attr(i, Attr::Class).unwrap_or("")
@@ -341,7 +344,9 @@ pub fn find_notes(d: &Dom, base: &str, on: impl Fn(usize) -> bool) -> Vec<(u32, 
             let l = t.trim().trim_matches(|c| matches!(c, '[' | ']' | '(' | ')'));
             if l.is_empty()
                 || l.len() > 4
-                || !(l.bytes().all(|c| c.is_ascii_digit()) || matches!(l, "*" | "†" | "‡" | "§"))
+                || !(l.bytes().all(|c| c.is_ascii_digit())
+                    || matches!(l, "*" | "†" | "‡" | "§")
+                    || t.trim().starts_with('[') && letter(l))
             {
                 continue;
             }
@@ -436,7 +441,8 @@ pub fn find_notes(d: &Dom, base: &str, on: impl Fn(usize) -> bool) -> Vec<(u32, 
             continue;
         }
         // a reference pointing back up is the note's own backlink
-        if t < a as usize && out.iter().any(|x| x.3 == l) {
+        let inside = |x: u32, t: usize| t <= x as usize && x < d.nodes[t].end;
+        if t < a as usize && out.iter().any(|x| x.3 == l || inside(a, x.1 as usize) && inside(x.0, t)) {
             continue;
         }
         let l = if sym && !num(&l) {
@@ -488,6 +494,10 @@ pub fn find_notes(d: &Dom, base: &str, on: impl Fn(usize) -> bool) -> Vec<(u32, 
         }
     }
     out
+}
+/// "[a]": explanatory notes beside numbered sources.
+fn letter(l: &str) -> bool {
+    l.len() == 1 && l.as_bytes()[0].is_ascii_lowercase()
 }
 fn is_backref(t: &str) -> bool {
     matches!(
@@ -541,15 +551,23 @@ impl<'d, 'a> Render<'d, 'a> {
             title: None,
             notes: Map::default(),
             refs: Map::default(),
+            backs: Map::default(),
             seen_img: Vec::new(),
             fresh: None,
             side: Vec::new(),
             dead,
             in_note: None,
             in_heading: false,
+            whole: false,
+            listings: Vec::new(),
         };
         r.footnotes();
         r
+    }
+    /// Elements to write as code, with their number of lines.
+    pub fn listings(mut self, l: Vec<(usize, usize)>) -> Self {
+        self.listings = l;
+        self
     }
     pub fn without(mut self, title: Option<String>) -> Self {
         self.title = title;
@@ -560,8 +578,13 @@ impl<'d, 'a> Render<'d, 'a> {
         self.kc[self.d.nodes[i].end as usize] > self.kc[i]
     }
     fn footnotes(&mut self) {
-        for (a, t, anchor, l) in find_notes(self.d, &self.base, |i| self.kept(i)) {
-            if !self.kept(t as usize) || self.kc[self.d.nodes[t as usize].end as usize] - self.kc[t as usize] > 80 {
+        let found = find_notes(self.d, &self.base, |i| self.kept(i));
+        if found.is_empty() {
+            return;
+        }
+        self.backlinks(&found);
+        for (a, t, anchor, l) in found {
+            if !self.kept(t as usize) || self.note_len(t as usize) > 80 {
                 continue;
             }
             match self.notes.get(&t) {
@@ -592,6 +615,45 @@ impl<'d, 'a> Render<'d, 'a> {
                 }
             }
         }
+    }
+    fn backlinks(&mut self, found: &[(u32, u32, u32, String)]) {
+        let d = self.d;
+        let ids: Map<&str, ()> =
+            found.iter().flat_map(|x| [x.1, x.2]).filter_map(|i| Some((d.attr(i as usize, Attr::Id)?, ()))).collect();
+        for i in 1..d.nodes.len() {
+            let to = if d.nodes[i].tag == A { d.attr(i, Attr::Href) } else { None };
+            if !to.and_then(|h| h.rsplit_once('#')).is_some_and(|h| ids.contains_key(h.1)) {
+                continue;
+            }
+            let mut p = i;
+            while !d.nodes[p].tag.is_block() && p != 0 {
+                if let Some(x) = d.attr(p, Attr::Id).filter(|x| !ids.contains_key(x)) {
+                    self.backs.insert(x, ());
+                }
+                p = d.nodes[p].parent as usize;
+            }
+        }
+    }
+    fn is_back(&self, i: usize) -> bool {
+        self.d.nodes[i].tag == A
+            && self.d.attr(i, Attr::Href).and_then(|h| h.rsplit_once('#')).is_some_and(|h| self.backs.contains_key(h.1))
+    }
+    /// Kept leaves of a note without its backlinks: a popular source has one for every time it is cited.
+    fn note_len(&self, t: usize) -> usize {
+        let e = self.d.nodes[t].end as usize;
+        let (mut i, mut k) = (t, (self.kc[e] - self.kc[t]) as usize);
+        while k > 80 && i < e {
+            if self.is_back(i) {
+                k -= (self.kc[self.d.nodes[i].end as usize] - self.kc[i]) as usize;
+                i = self.d.nodes[i].end as usize;
+            } else {
+                // the spaces between backlinks
+                k -= (self.d.nodes[i].tag == Text && self.kc[i + 1] > self.kc[i] && self.d.text(i).trim().is_empty())
+                    as usize;
+                i += 1;
+            }
+        }
+        k
     }
     /// Everything kept under a heading is footnotes, which carry their own labels.
     fn heads_notes(&self, i: usize) -> bool {
@@ -845,11 +907,15 @@ impl<'d, 'a> Render<'d, 'a> {
                 self.in_note = None;
                 let body = self.out[at..].trim_start().to_string();
                 let body = body.strip_prefix("    ").map(str::to_owned).unwrap_or(body);
+                let body = body.trim_start_matches(['^', '↑', ' ']).to_string();
                 // drop a repeated label at the start of the note
                 let bold = body.starts_with("**");
                 let b = body.trim_start_matches(['[', '(', '*']);
                 let cut = match b.strip_prefix(l.as_str()) {
-                    Some(r) if r.starts_with(['.', ']', ')', ' ', ':', '\\']) || r.starts_with(char::is_alphabetic) => {
+                    Some(r)
+                        if r.starts_with(['.', ']', ')', ':', '\\'])
+                            || !letter(&l) && r.starts_with(|c: char| c == ' ' || c.is_alphabetic()) =>
+                    {
                         r.trim_start_matches(['.', ']', ')', ' ', ':', '\\'])
                     }
                     _ => "",
@@ -870,11 +936,22 @@ impl<'d, 'a> Render<'d, 'a> {
                 return;
             }
         }
+        if self.listings.iter().any(|l| l.0 == i) {
+            return self.pre(i);
+        }
         match t {
             H1 | H2 | H3 | H4 | H5 | H6 => {
                 let mut b = String::new();
                 self.in_heading = true;
                 self.flat(i, &mut b, depth);
+                if b.trim().is_empty() {
+                    b.clear();
+                    let images = std::mem::replace(&mut self.images, false);
+                    self.whole = true;
+                    self.flat(i, &mut b, depth);
+                    self.whole = false;
+                    self.images = images;
+                }
                 self.in_heading = false;
                 let mut b = b.trim().replace('\n', " ");
                 for x in ["Copy link", "Copy link to heading", "Link copied", "Permalink", "Anchor link"] {
@@ -1131,18 +1208,33 @@ impl<'d, 'a> Render<'d, 'a> {
         }
         self.tight = false;
     }
-    fn item(&mut self, i: usize, m: String, depth: usize) {
+    /// State of a task list item. A checkbox beside blocks or lists folds them instead.
+    fn task(&self, i: usize) -> Option<bool> {
         let d = self.d;
-        let mut m = m;
-        // task list state
-        if let Some(j) = (i + 1..d.nodes[i].end as usize)
+        let e = d.nodes[i].end as usize;
+        let j = (i + 1..e)
             .take(6)
-            .find(|&j| d.nodes[j].tag == Input && d.attr(j, Attr::Type) == Some("checkbox"))
-        {
-            m.push_str(if d.attr(j, Attr::Checked).is_some() { "[x] " } else { "[ ] " });
+            .take_while(|&j| d.nodes[j].tag != Li)
+            .find(|&j| d.nodes[j].tag == Input && d.attr(j, Attr::Type) == Some("checkbox"))?;
+        let mut p = (j + 1..e).find(|&k| self.kc[k + 1] > self.kc[k])?;
+        let list = d.nodes[i].parent as usize;
+        let named = [i, list].iter().any(|&k| has(cls(d, k), &["task", "todo", "check"]));
+        while p != i {
+            let t = d.nodes[p].tag;
+            if matches!(t, Li | Ul | Ol) || t.is_block() && t != P && !named {
+                return None;
+            }
+            p = d.nodes[p].parent as usize;
         }
+        Some(d.attr(j, Attr::Checked).is_some())
+    }
+    fn item(&mut self, i: usize, m: String, depth: usize) {
+        let mut m = m;
         let old = self.prefix.len();
-        let pad = if m.starts_with('-') { 2 } else { m.len() };
+        let pad = m.len();
+        if let Some(on) = self.task(i) {
+            m.push_str(if on { "[x] " } else { "[ ] " });
+        }
         let bullet = m;
         self.prefix.extend(std::iter::repeat_n(' ', pad));
         // marker replaces the padding; keep them the same width
@@ -1431,6 +1523,9 @@ impl<'d, 'a> Render<'d, 'a> {
                 }
             }
             A => {
+                if self.in_note.is_some() && self.is_back(i) {
+                    return;
+                }
                 let was = self.link.take();
                 inner!();
                 self.link = was;
@@ -1439,7 +1534,7 @@ impl<'d, 'a> Render<'d, 'a> {
                     return;
                 }
                 if matches!(core.as_str(), "#" | "¶" | "§" | "🔗" | "\\#")
-                    || has(c, &["headerlink", "hash-link", "heading-anchor", "anchorjs"])
+                    || !self.whole && has(c, &["headerlink", "hash-link", "heading-anchor", "anchorjs"])
                     || (!self.notes.is_empty() && is_backref(&core))
                 {
                     return;
@@ -1479,7 +1574,7 @@ impl<'d, 'a> Render<'d, 'a> {
                     sp(buf);
                 }
             }
-            Button if self.in_heading => {}
+            Button if self.in_heading && !self.whole => {}
             Button => {
                 inner!();
                 sp(buf);
@@ -1768,7 +1863,11 @@ impl<'d, 'a> Render<'d, 'a> {
             d.nodes[j].tag == Div
                 && cls(d, j).split_whitespace().any(|c| matches!(c, "cm-content" | "view-lines" | "CodeMirror-code"))
         });
-        code(d, pane.unwrap_or(i), &mut x);
+        if let Some(l) = self.listings.iter().find(|l| l.0 == i) {
+            x = listing(d, i, l.1);
+        } else {
+            code(d, pane.unwrap_or(i), &mut x);
+        }
         if !x.contains('\n') {
             // one element per line, no newlines in the source
             let ls: Vec<usize> = (i + 1..d.nodes[i].end as usize)
@@ -2148,6 +2247,33 @@ fn raw(d: &Dom, i: usize, o: &mut String) {
             _ => {}
         }
     }
+}
+pub fn blank(d: &Dom, i: usize) -> bool {
+    d.nodes[i].tag == Text && d.text(i).trim().is_empty()
+}
+/// The `n` elements that are the lines of `i`: its children, or theirs where a viewer groups them. Empty when there is no such level.
+pub fn source_lines(d: &Dom, i: usize, n: usize) -> Vec<usize> {
+    let mut l = vec![i];
+    while !l.is_empty() && l.len() < n {
+        l = l.iter().flat_map(|&j| d.children(j)).filter(|&j| !blank(d, j)).collect();
+    }
+    l.retain(|&j| d.nodes[j].tag != Text);
+    if l.len() == n {
+        l
+    } else {
+        Vec::new()
+    }
+}
+/// Source code with one element per line, some of them empty.
+pub fn listing(d: &Dom, i: usize, n: usize) -> String {
+    let mut o = String::new();
+    for c in source_lines(d, i, n) {
+        let mut l = String::new();
+        code(d, c, &mut l);
+        o.push_str(l.trim_end());
+        o.push('\n');
+    }
+    o
 }
 fn code(d: &Dom, i: usize, o: &mut String) {
     for c in d.children(i) {

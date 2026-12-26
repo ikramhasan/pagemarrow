@@ -8,7 +8,7 @@ cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings
 uvx ruff@0.17.8 check . && uvx ruff@0.17.8 format .      # Python
 npx @biomejs/biome@2.6.12 check --write .                # JavaScript
 (cd bindings/node && npm run build && npm test)
-node --test site/fetch.test.mjs
+npm ci --prefix site && node --test site/*.test.mjs
 ```
 
 CI runs the same checks, with the tests on Linux, Windows and macOS.

@@ -768,6 +768,10 @@ pub fn segment(d: &Dom, lex: &Lexicon) -> Page {
         if own & F_HIDDEN != 0 && d.attr(i, Attr::Class).is_some_and(|c| c.contains("callout-content")) {
             own &= !F_HIDDEN;
         }
+        // tabs of a custom element, hidden until its script has drawn them
+        if own & F_HIDDEN != 0 && t == Dl && d.nodes[nd.parent as usize].tag == Custom {
+            own &= !F_HIDDEN;
+        }
         let block = t.is_block();
         let hasmath =
             own & (K_SKIP | F_HIDDEN | F_SR) != 0 && d.nodes[i..nd.end as usize].iter().any(|x| x.tag == Math);

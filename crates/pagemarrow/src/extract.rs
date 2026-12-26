@@ -36,7 +36,7 @@ pub struct Extracted {
     /// Mean model confidence over the selected words, 0..1
     pub confidence: f32,
     pub words: u32,
-    /// Why the result may not be the real page: "challenge" (bot check or block page) or "needs_js" (client-rendered shell).
+    /// Why the result may not be the real page: "challenge" (bot check or block page) or "needs_js" (client-rendered shell, or only the beginning of its text).
     pub warning: Option<&'static str>,
 }
 
@@ -109,12 +109,14 @@ pub struct Analysis<'a> {
     pub meta: Meta,
     pub prob: Vec<f32>,
     pub keep: Vec<bool>,
+    /// Elements that hold source code, one element per line, and their number of lines
+    pub listings: Vec<(usize, usize)>,
 }
 pub fn analyse<'a>(html: &'a str, url: Option<&str>, bias: f32, m: &Model) -> Analysis<'a> {
     let dom = Dom::parse(html);
     let meta = meta::extract(&dom, url);
     let page = segment(&dom, &m.lex);
-    let (mut prob, mut keep) = (Vec::new(), Vec::new());
+    let (mut prob, mut keep, mut lists) = (Vec::new(), Vec::new(), Vec::new());
     if !page.blocks.is_empty() {
         let (mut mx, cx) = features::build(&dom, &page, &meta, &m.need);
         let p1 = m.stage1.as_ref().unwrap().predict(&mx.cols, mx.n);
@@ -129,12 +131,19 @@ pub fn analyse<'a>(html: &'a str, url: Option<&str>, bias: f32, m: &Model) -> An
         };
         let w: Vec<f32> = page.blocks.iter().map(|b| b.s.words).collect();
         keep = choose(&prob, &w, bias);
+        data(&dom, &page, &mut prob, &mut keep);
         settle(&dom, &page, &prob, &mut keep);
         islands(&page, &prob, &mut keep);
+        paragraphs(&page, &prob, &mut keep);
+        introduced(&dom, &page, &prob, &mut keep);
+        questions(&dom, &page, &prob, &mut keep);
+        answers(&dom, &page, &prob, &mut keep);
+        captions(&dom, &page, &mut keep);
+        lists = listings(&dom, &page, &mut keep);
         headings(&page, &prob, &mut keep);
         notes(&dom, &page, url.or(meta.url.as_deref()).unwrap_or(""), &mut keep);
     }
-    Analysis { dom, page, meta, prob, keep }
+    Analysis { dom, page, meta, prob, keep, listings: lists }
 }
 /// Blocks with the same element path are items of one list, rows of one table, posts of one thread. Judge them together:
 /// blend each block's log-odds with the average of its peers, so a list is kept or dropped as a whole.
@@ -211,6 +220,316 @@ fn islands(pg: &Page, p: &[f32], keep: &mut [bool]) {
             e = pg.bels[e].parent as usize;
         }
     }
+}
+/// Menus, forms and the like: structural rules never add text from these.
+const OUT: u64 = F_HIDDEN | F_NAV | F_FOOTER | F_ASIDE | F_DIALOG;
+/// Settings and state left in the page as text: blocks that are nothing but a JSON object or a list of them,
+/// and bare values beside them. Code and paragraphs may show JSON to the reader and are left alone, as are pages of mostly data.
+fn data(d: &Dom, pg: &Page, p: &mut [f32], keep: &mut [bool]) {
+    let bs = &pg.blocks;
+    let el = |i: usize| &pg.bels[bs[i].bel as usize];
+    let json = |i: usize| {
+        let first = (bs[i].n0 as usize..bs[i].n1 as usize).filter(|&j| d.nodes[j].tag == Tag::Text);
+        if bs[i].flags & (F_PRE | F_CODE | K_CODE | F_TABLE) != 0
+            || !matches!(el(i).tag, Tag::Div | Tag::Section | Tag::Form)
+            || !first.map(|j| d.text(j).trim_start()).find(|t| !t.is_empty()).is_some_and(|t| t.starts_with(['{', '[']))
+        {
+            return false;
+        }
+        match serde_json::from_str(&block_text(d, pg, &bs[i])) {
+            Ok(serde_json::Value::Object(o)) => !o.is_empty(),
+            Ok(serde_json::Value::Array(a)) => a.first().is_some_and(|x| x.is_object()),
+            _ => false,
+        }
+    };
+    let mut out: Vec<usize> = (0..bs.len()).filter(|&i| json(i)).collect();
+    if out.is_empty() {
+        return;
+    }
+    let at: Map<(u32, u32), ()> = out.iter().map(|&i| ((el(i).parent, el(i).path), ())).collect();
+    let bare = |i: usize| {
+        let t = block_text(d, pg, &bs[i]);
+        matches!(t.trim(), "true" | "false" | "null") || t.trim().parse::<f64>().is_ok()
+    };
+    out.extend((0..bs.len()).filter(|&i| bs[i].s.runs == 1 && at.contains_key(&(el(i).parent, el(i).path)) && bare(i)));
+    let sum = |r: &mut dyn Iterator<Item = usize>| r.filter(|&i| keep[i]).map(|i| bs[i].s.words).sum::<f32>();
+    if 2.0 * sum(&mut out.iter().copied()) > sum(&mut (0..bs.len())) {
+        return;
+    }
+    // no later rule brings them back
+    out.into_iter().for_each(|i| (p[i], keep[i]) = (0.0, false));
+}
+/// A long article whose scores all sit at the cut-off loses paragraphs at random. Where some of a run of sibling
+/// paragraphs were kept, keep the rest of the run, as long as kept text comes before and after.
+fn paragraphs(pg: &Page, p: &[f32], keep: &mut [bool]) {
+    const NOT: u64 = OUT | F_FORM | K_COMMENT | K_RELATED | K_AD | K_AUTHOR | K_PROMO | K_COOKIE | K_SHARE | K_MODAL;
+    let bs = &pg.blocks;
+    let run = |i: usize| (pg.bels[bs[i].bel as usize].parent, pg.bels[bs[i].bel as usize].path);
+    let is_p = |i: usize| pg.bels[bs[i].bel as usize].tag == Tag::P;
+    let (Some(first), Some(last)) = (keep.iter().position(|k| *k), keep.iter().rposition(|k| *k)) else { return };
+    let mut add: Vec<usize> = (first..last)
+        .filter(|&i| {
+            let s = &bs[i].s;
+            !keep[i]
+                && p[i] >= 0.1
+                && is_p(i)
+                && bs[i].flags & NOT == 0
+                && s.words >= 20.0
+                && s.stops > 0
+                && s.link_words <= 0.3 * s.words
+                && s.button_words == 0.0
+        })
+        .collect();
+    if add.is_empty() {
+        return;
+    }
+    let mut runs: Map<(u32, u32), u32> = Map::default();
+    let mut have: Map<u32, ()> = Map::default();
+    let mut kept = vec![0u32; keep.len() + 1];
+    (0..keep.len()).for_each(|i| kept[i + 1] = kept[i] + keep[i] as u32);
+    for i in (first..=last).filter(|&i| keep[i] && is_p(i)) {
+        *runs.entry(run(i)).or_default() += 1;
+        have.insert(bs[i].s.text_hash, ());
+    }
+    add.retain(|&i| {
+        let e = &pg.bels[run(i).0 as usize];
+        runs.get(&run(i)).is_some_and(|&n| n >= 3)
+            && kept[e.b0 as usize] < kept[i]
+            && kept[i] < kept[e.b1 as usize]
+            // the same text again, for another screen size
+            && have.insert(bs[i].s.text_hash, ()).is_none()
+    });
+    add.into_iter().for_each(|i| keep[i] = true);
+}
+/// "The steps are as follows:" promises a list. Keep the list when that line was kept.
+fn introduced(d: &Dom, pg: &Page, p: &[f32], keep: &mut [bool]) {
+    let bs = &pg.blocks;
+    for e in pg.bels.iter().filter(|e| matches!(e.tag, Tag::Ul | Tag::Ol) && e.b0 > 0 && e.b1 > e.b0) {
+        let (a, r) = (e.b0 as usize - 1, e.b0 as usize..e.b1 as usize);
+        let up = &pg.bels[e.parent as usize];
+        if !keep[a]
+            || bs[a].level > 0
+            || (up.b0 as usize) > a
+            || r.clone().all(|i| keep[i])
+            || r.clone().any(|i| bs[i].flags & (OUT | F_FORM) != 0)
+            || !block_text(d, pg, &bs[a]).trim_end().ends_with([':', '：'])
+        {
+            continue;
+        }
+        let (mut w, mut l, mut x) = (0.0, 0.0, 0.0);
+        for i in r.clone() {
+            w += bs[i].s.words;
+            l += bs[i].s.link_words;
+            x += p[i] * bs[i].s.words;
+        }
+        if l <= 0.5 * w && x > 0.2 * w {
+            keep[r].fill(true);
+        }
+    }
+}
+/// Folded questions and answers. A question goes with its answer, and a group of them inside kept text belongs to it.
+fn questions(d: &Dom, pg: &Page, p: &[f32], keep: &mut [bool]) {
+    if pg.counts[Tag::Details as usize] == 0 {
+        return;
+    }
+    let bs = &pg.blocks;
+    // details elements by parent: blocks, whether the answer was kept, whether it is prose after a question
+    let mut groups: Map<u32, Vec<(usize, usize, bool, bool)>> = Map::default();
+    for e in pg.bels.iter().filter(|e| e.tag == Tag::Details && e.b1 > e.b0 + 1) {
+        let (a, b) = (e.b0 as usize, e.b1 as usize);
+        if pg.bels[bs[a].bel as usize].tag != Tag::Summary || (a..b).any(|i| bs[i].flags & (OUT | F_FORM) != 0) {
+            continue;
+        }
+        let (mut w, mut k, mut l, mut stops) = (0.0, 0.0, 0.0, 0);
+        for i in a + 1..b {
+            w += bs[i].s.words;
+            k += if keep[i] { bs[i].s.words } else { 0.0 };
+            l += bs[i].s.link_words;
+            stops += bs[i].s.stops;
+        }
+        let q = stops > 0 && l <= 0.3 * w && block_text(d, pg, &bs[a]).contains(['?', '？', '؟']);
+        groups.entry(e.parent).or_default().push((a, b, k > 0.5 * w, q));
+    }
+    for (g, mut m) in groups {
+        // a lone "Show more" is only a switch
+        for x in m.iter().filter(|x| x.2 && (x.3 || m.len() > 1)) {
+            keep[x.0] = true;
+        }
+        m.retain(|x| x.3);
+        let sum = |a: usize, b: usize, f: &dyn Fn(usize) -> f32| (a..b).map(|i| f(i) * bs[i].s.words).sum::<f32>();
+        let of = |f: &dyn Fn(usize) -> f32| m.iter().map(|x| sum(x.0, x.1, f)).sum::<f32>();
+        let kept = |i: usize| keep[i] as u8 as f32;
+        let (own, had) = (of(&|_| 1.0), of(&kept));
+        if m.len() < 2 || had == own || of(&|i| p[i]) <= 0.15 * own {
+            continue;
+        }
+        let mut e = g as usize;
+        loop {
+            let (a, b) = (pg.bels[e].b0 as usize, pg.bels[e].b1 as usize);
+            let rest = sum(a, b, &|_| 1.0) - own;
+            if rest >= 60.0 {
+                let before = (a..m[0].0).any(|i| keep[i]);
+                if before && sum(a, b, &kept) - had >= 0.6 * rest {
+                    m.iter().for_each(|x| keep[x.0..x.1].fill(true));
+                }
+                break;
+            }
+            if e == 0 {
+                break;
+            }
+            e = pg.bels[e].parent as usize;
+        }
+    }
+}
+/// A run of questions, each followed by its answer, without markup that says so. Where the questions were kept, keep the answers.
+fn answers(d: &Dom, pg: &Page, p: &[f32], keep: &mut [bool]) {
+    let bs = &pg.blocks;
+    let path = |i: usize| pg.bels[bs[i].bel as usize].path;
+    let asks = |i: usize| {
+        let t = (bs[i].n0 as usize..bs[i].n1 as usize).rev().filter(|&j| d.nodes[j].tag == Tag::Text);
+        t.map(|j| d.text(j).trim_end()).find(|t| !t.is_empty()).is_some_and(|t| t.ends_with(['?', '？', '؟']))
+    };
+    let mut runs: Map<u32, Vec<usize>> = Map::default();
+    for i in (0..bs.len()).filter(|&i| keep[i] && asks(i)) {
+        runs.entry(path(i)).or_default();
+    }
+    if runs.is_empty() {
+        return;
+    }
+    // questions with nothing else on the same element path between them
+    let mut done: Vec<Vec<usize>> = Vec::new();
+    for i in 0..bs.len() {
+        if let Some(r) = runs.get_mut(&path(i)) {
+            if asks(i) {
+                r.push(i);
+            } else {
+                done.push(std::mem::take(r));
+            }
+        }
+    }
+    done.extend(runs.into_values());
+    for q in done {
+        if q.len() < 3 || 2 * q.iter().filter(|&&i| keep[i]).count() < q.len() {
+            continue;
+        }
+        // the last answer ends with the element around its question, or where the group does
+        let (l, before) = (q[q.len() - 1], q[q.len() - 2]);
+        let mut e = bs[l].bel as usize;
+        while e != 0 && pg.bels[e].b1 as usize <= l + 1 && pg.bels[pg.bels[e].parent as usize].b0 as usize > before {
+            e = pg.bels[e].parent as usize;
+        }
+        if pg.bels[e].b1 as usize <= l + 1 {
+            e = pg.bels[e].parent as usize;
+        }
+        let long = q.windows(2).map(|x| x[1] - x[0]).max().unwrap_or(1);
+        let end = (pg.bels[e].b1 as usize).min(l + long);
+        let end = (l + 1..end).find(|&i| bs[i].level > 0).unwrap_or(end);
+        let open = |i: usize| bs[i].flags & (OUT | F_FORM) == 0;
+        let sum =
+            |r: &std::ops::Range<usize>, f: &dyn Fn(usize) -> f32| r.clone().filter(|&i| open(i)).map(f).sum::<f32>();
+        let ends = q[1..].iter().copied().chain([end]);
+        // answers and the kept share of their words
+        let r: Vec<_> = q.iter().zip(ends).filter(|x| keep[*x.0]).map(|(a, b)| a + 1..b).collect();
+        // answers say more than their questions; lists of headlines do not
+        if r.iter().map(|r| sum(r, &|i| bs[i].s.words)).sum::<f32>() < q.iter().map(|&i| bs[i].s.words).sum() {
+            continue;
+        }
+        let had = |r| sum(r, &|i| keep[i] as u8 as f32 * bs[i].s.words) / sum(r, &|i| bs[i].s.words).max(1.0);
+        let had: Vec<f32> = r.iter().map(had).collect();
+        let lost = 2 * had.iter().filter(|&&x| x < 0.5).count() > had.len();
+        for (r, had) in r.iter().zip(had) {
+            let linked = sum(r, &|i| bs[i].s.link_words) > 0.3 * sum(r, &|i| bs[i].s.words);
+            // a hole in a kept answer is an advert or a button
+            if had > 0.0 && !lost || linked || sum(r, &|i| bs[i].s.stops as f32) == 0.0 {
+                continue;
+            }
+            for i in r.clone() {
+                // buttons and file names score lower than the text, code scores low everywhere
+                let low = if bs[i].flags & F_PRE != 0 || asks(i) { 0.05 } else { 0.15 };
+                keep[i] |= p[i] > low && open(i);
+            }
+        }
+    }
+}
+/// The figcaption around block `b`, if any, and its figure.
+fn caption_of(pg: &Page, b: &Block) -> Option<(usize, usize)> {
+    if b.flags & F_FIG == 0 {
+        return None;
+    }
+    let up = |mut e: usize, t: Tag| {
+        while e != 0 && pg.bels[e].tag != t {
+            e = pg.bels[e].parent as usize;
+        }
+        (e != 0).then_some(e)
+    };
+    let c = up(b.bel as usize, Tag::Figcaption)?;
+    Some((c, up(c, Tag::Figure)?))
+}
+/// Captions are short and full of credits, so they score low. They belong to their image or table: keep them when it is kept.
+fn captions(d: &Dom, pg: &Page, keep: &mut [bool]) {
+    let tables = pg.bels.iter().filter(|e| e.tag == Tag::Table && (e.b0..e.b1).any(|i| keep[i as usize]));
+    let tables: Vec<u32> = tables.filter(|e| render::is_data_table(d, e.node as usize)).map(|e| e.node).collect();
+    let c: Vec<(usize, usize)> = (0..keep.len())
+        .filter(|&i| {
+            let b = &pg.blocks[i];
+            // all link or button: the label of a card, not a caption
+            !keep[i] && b.flags & OUT == 0 && b.s.link_words.max(b.s.button_words) <= 0.8 * b.s.words
+        })
+        .filter_map(|i| Some((i, pg.bels[caption_of(pg, &pg.blocks[i])?.1].node as usize)))
+        .collect();
+    if c.is_empty() || !keep.contains(&true) {
+        return;
+    }
+    let m = leaves(d, pg, keep, true);
+    for (i, f) in c {
+        keep[i] = (f..d.nodes[f].end as usize).any(|j| m[j] && matches!(d.nodes[j].tag, Tag::Img | Tag::Iframe))
+            || tables.iter().any(|&t| (f..d.nodes[f].end as usize).contains(&(t as usize)));
+    }
+}
+/// Source viewers built from plain elements: a column of line numbers, then a column with one element per line.
+/// Drops the numbers, keeps or drops the lines as a whole and returns the elements that hold them.
+fn listings(d: &Dom, pg: &Page, keep: &mut [bool]) -> Vec<(usize, usize)> {
+    let (bs, mut out, mut i) = (&pg.blocks, Vec::new(), 0);
+    let num = |i: usize| match bs.get(i) {
+        Some(b) if b.s.runs == 1 && b.flags & F_PRE == 0 => d.text(b.n0 as usize).trim().parse::<usize>().ok(),
+        _ => None,
+    };
+    while i < bs.len() {
+        let (a, Some(v)) = (i, num(i)) else {
+            i += 1;
+            continue;
+        };
+        i += 1;
+        while num(i) == Some(v + i - a) {
+            i += 1;
+        }
+        // the element that holds these numbers and nothing else
+        let holds = |e: usize| (pg.bels[e].b0 as usize, pg.bels[e].b1 as usize) == (a, i);
+        let mut e = bs[a].bel as usize;
+        while e != 0 && (pg.bels[e].b1 as usize) < i || holds(pg.bels[e].parent as usize) && e != 0 {
+            e = pg.bels[e].parent as usize;
+        }
+        if i - a < 3 || !holds(e) || e == 0 {
+            continue;
+        }
+        let end = d.nodes[pg.bels[pg.bels[e].parent as usize].node as usize].end as usize;
+        let mut next = d.nodes[pg.bels[e].node as usize].end as usize..end;
+        let Some(c) = next.find(|&j| !render::blank(d, j)) else { continue };
+        let r = bs.partition_point(|b| (b.n0 as usize) < c)..bs.partition_point(|b| b.n0 < d.nodes[c].end);
+        if !d.nodes[c].tag.is_block()
+            || !r.clone().any(|j| bs[j].flags & (F_CODE | K_CODE) != 0)
+            || r.clone().any(|j| bs[j].flags & F_PRE != 0)
+            || !render::source_lines(d, c, i - a).iter().any(|&j| d.nodes[j].tag.is_block())
+        {
+            continue;
+        }
+        let sum = |f: &dyn Fn(usize) -> bool| r.clone().filter(|&j| f(j)).map(|j| bs[j].s.words).sum::<f32>();
+        let v = sum(&|j| keep[j]) > 0.5 * sum(&|_| true);
+        keep[a..i].fill(false);
+        keep[r].fill(v);
+        out.push((c, i - a));
+    }
+    out
 }
 /// A heading directly above kept text belongs to it; a heading whose section was dropped goes too.
 fn headings(pg: &Page, p: &[f32], keep: &mut [bool]) {
@@ -304,13 +623,93 @@ fn settle(d: &Dom, pg: &Page, p: &[f32], keep: &mut [bool]) {
 }
 pub fn extract(html: &str, o: &Options) -> Extracted {
     let mut r = run(html, o);
-    if r.words < 80 {
-        r.warning = suspicious(html, &r);
+    if r.words < 200 {
+        r.warning = suspicious(html, &r).or(r.warning);
+    }
+    if r.warning == Some("needs_js") || r.warning.is_none() && r.words < 40 {
+        recover(html, o, &mut r);
     }
     r
 }
+/// Replaces a shell by the text that its data holds, if there is any.
+fn recover(html: &str, o: &Options, r: &mut Extracted) {
+    use crate::embedded::{find, Part};
+    let url = o.url.clone().or(r.meta.url.clone()).unwrap_or_default();
+    let Some(f) = find(html, &r.meta, &url, r.content.split_whitespace().count()) else { return };
+    let m = &mut r.meta;
+    m.title = f.title.or(m.title.take());
+    m.author = f.author.or(m.author.take());
+    m.published = f.published.or(m.published.take());
+    m.description = f.description.or(m.description.take());
+    let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;");
+    let mut h = String::new();
+    let mut t = String::new();
+    if let Some(x) = m.title.as_deref().filter(|_| o.title && !f.post) {
+        h = format!("<h1>{}</h1>", esc(x));
+        t = format!("{x}\n\n");
+    }
+    for p in f.parts {
+        match p {
+            Part::Head(x) => {
+                h += &format!("<h2>{}</h2>", esc(&x));
+                t += &x;
+            }
+            Part::Plain(x) => {
+                let l: Vec<String> = x.lines().map(|l| l.split_whitespace().collect::<Vec<_>>().join(" ")).collect();
+                for p in l.split(|l| l.is_empty()).filter(|p| !p.is_empty()) {
+                    h += &format!("<p>{}</p>", esc(&p.join("\n")).replace('\n', "<br>"));
+                    t += &(p.join("\n") + "\n\n");
+                }
+            }
+            Part::Html(x) => {
+                // its own element, so that unclosed tags end with it
+                h += &format!("<div>{x}</div>");
+                if o.format == Format::Text {
+                    t += &text_all(&Dom::parse(&x));
+                }
+            }
+            Part::List(l) => {
+                h += &format!("<ul>{}</ul>", l.iter().map(|x| format!("<li>{}</li>", esc(x))).collect::<String>());
+                t += &l.join("\n");
+            }
+        }
+        t.truncate(t.trim_end().len());
+        t += "\n\n";
+    }
+    r.content = if o.format == Format::Text {
+        t.trim_end().to_string() + "\n"
+    } else {
+        let d = Dom::parse(&h);
+        let img = |i: usize| o.images && d.nodes[i].tag == Tag::Img && !render::junk_img(&d, i);
+        let k: Vec<bool> = (0..d.nodes.len()).map(|i| d.nodes[i].tag == Tag::Text || img(i)).collect();
+        Render::new(&d, &k, &url, o.format == Format::Html, o.links, o.images, &[]).run()
+    };
+    r.words = f.words as u32;
+    // cut off in the data too: the rest still needs the script
+    r.warning = f.cut.then_some("needs_js");
+}
 fn suspicious(html: &str, r: &Extracted) -> Option<&'static str> {
-    let t = format!("{} {}", r.meta.title_raw, r.content.chars().take(600).collect::<String>()).to_lowercase();
+    let body = r.content.chars().take(600).collect::<String>().to_lowercase();
+    let t = format!("{} {body}", r.meta.title_raw.to_lowercase());
+    // error pages can carry a screenful of request details
+    if t.contains("request is automated") {
+        return Some("challenge");
+    }
+    // block pages that begin with their verdict; an article about them begins otherwise
+    let mut lead = body.trim_start();
+    while let Some((_, x)) = lead.strip_prefix('<').and_then(|x| x.split_once('>')) {
+        lead = x.trim_start();
+    }
+    let lead = lead.trim_start_matches(['#', ' ']);
+    if t.contains("you are unable to access")
+        && t.contains("security service to protect itself")
+        && (lead.starts_with("sorry, you have been blocked") || lead.starts_with("you are unable to access"))
+    {
+        return Some("challenge");
+    }
+    if r.words >= 80 {
+        return None;
+    }
     const C: &[&str] = &[
         "just a moment",
         "enable javascript and cookies",
@@ -329,16 +728,26 @@ fn suspicious(html: &str, r: &Extracted) -> Option<&'static str> {
         "you have been blocked",
         "403 forbidden",
     ];
-    if C.iter().any(|c| t.contains(c)) || html.contains("/cdn-cgi/challenge-platform/h/") && r.words < 30 {
+    if C.iter().any(|c| t.contains(c))
+        || html.contains("/cdn-cgi/challenge-platform/h/") && r.words < 30
+        || html.contains("/_Incapsula_Resource") && r.words == 0
+        || lead.starts_with("a required part of this site couldn")
+        || lead.starts_with("enable cookies for ") && lead.contains("reload")
+    {
         return Some("challenge");
     }
     if t.contains("enable javascript")
         || t.contains("requires javascript")
         || (r.words < 15 && html.matches("<script").take(3).count() >= 2)
+        || (r.words == 0 && html.matches("<script").count() > html.matches("application/ld+json").count())
     {
         return Some("needs_js");
     }
     None
+}
+/// More than one script that is not structured data.
+fn scripted(html: &str) -> bool {
+    html.matches("<script").count() > 1 + html.matches("application/ld+json").count()
 }
 /// The heading that carries the page title: just above, or among the first of, the kept blocks.
 fn title_block(a: &Analysis) -> Option<usize> {
@@ -358,11 +767,12 @@ fn run(html: &str, o: &Options) -> Extracted {
     if let Some(k) = title_block(&a) {
         a.keep[k] = o.title;
     }
-    let (mut wk, mut pk, mut wn) = (0.0f32, 0.0f32, 0u32);
+    let (mut wk, mut pk, mut lk, mut wn) = (0.0f32, 0.0f32, 0.0f32, 0u32);
     for (i, b) in a.page.blocks.iter().enumerate() {
         if a.keep[i] {
             wk += b.s.words;
             pk += b.s.words * a.prob[i];
+            lk += b.s.link_words;
             wn += b.s.runs;
         }
     }
@@ -407,16 +817,21 @@ fn run(html: &str, o: &Options) -> Extracted {
             } else {
                 t + "\n"
             };
+            r.warning = scripted(html).then_some("needs_js");
         }
         r.meta = a.meta;
         return r;
     }
+    // nothing but a menu that the model does not believe in: the article is drawn by script
+    if r.confidence < 0.15 && wk < 150.0 && lk > 0.5 * wk && scripted(html) {
+        r.warning = Some("needs_js");
+    }
     if o.format == Format::Text {
-        r.content = text(&a.dom, &a.page, &a.keep);
+        r.content = text(&a.dom, &a.page, &a.keep, &a.listings);
         r.meta = a.meta;
         return r;
     }
-    let mask = leaves(&a, o.images);
+    let mask = leaves(&a.dom, &a.page, &a.keep, o.images);
     let mut base = o.url.clone().or(a.meta.url.clone()).unwrap_or_default();
     if let Some(b) = &a.meta.base {
         if let Some(j) = crate::url::join(&base, b) {
@@ -424,17 +839,17 @@ fn run(html: &str, o: &Options) -> Extracted {
         }
     }
     r.content = Render::new(&a.dom, &mask, &base, o.format == Format::Html, o.links, o.images, &a.page.dead)
+        .listings(a.listings)
         .without(a.meta.title.clone().filter(|_| !o.title))
         .run();
     r.meta = a.meta;
     r
 }
 /// Mark kept text nodes, then decide which images and embeds travel with them.
-fn leaves(a: &Analysis, images: bool) -> Vec<bool> {
-    let (d, pg) = (&a.dom, &a.page);
+fn leaves(d: &Dom, pg: &Page, keep: &[bool], images: bool) -> Vec<bool> {
     let n = d.nodes.len();
     let mut m = vec![false; n];
-    for (b, _) in pg.blocks.iter().zip(&a.keep).filter(|x| *x.1) {
+    for (b, _) in pg.blocks.iter().zip(keep).filter(|x| *x.1) {
         let mut i = b.n0 as usize;
         while i < b.n1 as usize {
             if d.nodes[i].tag != Tag::Text {
@@ -455,8 +870,8 @@ fn leaves(a: &Analysis, images: bool) -> Vec<bool> {
         }
     }
     // math in its own element has no countable words of its own around it
-    let first = a.keep.iter().position(|k| *k).unwrap_or(0);
-    let last = a.keep.iter().rposition(|k| *k).unwrap_or(0);
+    let first = keep.iter().position(|k| *k).unwrap_or(0);
+    let last = keep.iter().rposition(|k| *k).unwrap_or(0);
     // up to the next piece of text that was dropped, so a formula that ends the page still counts as inside
     let (n0, n1) = (pg.blocks[first].n0 as usize, pg.blocks[last].n1 as usize);
     let n2 = pg.blocks.get(last + 1).map_or(n1, |b| (b.n0 as usize).max(n1)).max(if last + 1 == pg.blocks.len() {
@@ -468,8 +883,10 @@ fn leaves(a: &Analysis, images: bool) -> Vec<bool> {
     let mut kw = vec![0.0f32; pg.blocks.len() + 1];
     let mut tw = kw.clone();
     for (i, b) in pg.blocks.iter().enumerate() {
-        kw[i + 1] = kw[i] + if a.keep[i] { b.s.words } else { 0.0 };
-        tw[i + 1] = tw[i] + b.s.words;
+        // a dropped caption says nothing about its image
+        let w = if keep[i] || caption_of(pg, b).is_none() { b.s.words } else { 0.0 };
+        kw[i + 1] = kw[i] + if keep[i] { w } else { 0.0 };
+        tw[i + 1] = tw[i] + w;
     }
     let mut e = 0usize; // innermost block element, maintained by scanning in preorder
     let mut stack = vec![0usize];
@@ -537,10 +954,14 @@ fn leaves(a: &Analysis, images: bool) -> Vec<bool> {
     }
     m
 }
-fn text(d: &Dom, pg: &Page, keep: &[bool]) -> String {
+fn text(d: &Dom, pg: &Page, keep: &[bool], lists: &[(usize, usize)]) -> String {
     let mut o = String::new();
     let mut prev: Option<&Block> = None;
+    let mut done = 0;
     for (b, _) in pg.blocks.iter().zip(keep).filter(|x| *x.1) {
+        if (b.n0 as usize) < done {
+            continue;
+        }
         if let Some(p) = prev {
             let (x, y) = (&pg.bels[p.bel as usize], &pg.bels[b.bel as usize]);
             let cell = |e: &Bel| matches!(e.tag, Tag::Td | Tag::Th);
@@ -551,6 +972,12 @@ fn text(d: &Dom, pg: &Page, keep: &[bool]) -> String {
             } else {
                 "\n\n"
             });
+        }
+        if let Some(&(l, n)) = lists.iter().find(|&&(l, _)| (l..d.nodes[l].end as usize).contains(&(b.n0 as usize))) {
+            o.push_str(render::listing(d, l, n).trim_matches('\n'));
+            done = d.nodes[l].end as usize;
+            prev = Some(b);
+            continue;
         }
         let t = block_text(d, pg, b);
         if b.flags & F_PRE != 0 {
@@ -577,7 +1004,7 @@ fn text(d: &Dom, pg: &Page, keep: &[bool]) -> String {
 fn text_all(d: &Dom) -> String {
     let pg = segment(d, &crate::lex::Lexicon::default());
     let k = vec![true; pg.blocks.len()];
-    text(d, &pg, &k)
+    text(d, &pg, &k, &[])
 }
 impl Extracted {
     pub fn to_json(&self) -> serde_json::Value {

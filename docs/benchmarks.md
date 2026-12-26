@@ -55,3 +55,14 @@ Corpora go in `data/`, competitors in `vendor/`, `bench/js/node_modules` and `be
 
 `bench/prepare.py`, `bench/prep_wmb.py` (strips WebMainBench's annotator markers, which leak the answer), `bench/run.py <engine> <corpus>`, `bench/score.py <corpus> --by-type`, `bench/signif.py`, `bench/fixtures.py`, `bench/fuzz.py <seconds>`.
 Train: `bench/dump_tokens.sh wcxb_dev wmb_train`, `train/label.py wcxb_dev wmb_train`, `SUB=1 train/exp.py cache`, `train/exp.py run full:src=1,n=200` (writes `imp.npy`), `dump struct` for each list, `train/noise.py full` (finds cut-off labels), then `SUB=1 train/exp.py final engine/model/pagemarrow.bin src=1,n=600,d=7,top=125,clean=1,shop=1.5`. Decision rules are tested with `train/post2.py` and `train/both.py`, failures are read with `train/why.py`.
+
+## Live links
+
+`bench/live-urls.tsv` has 3,850 links from 390 web searches on 2026-12-26, with the result of fetching and reading each one: `ok`, or why it failed (`http 403`, `needs_js`, `short` for under 80 words, and so on). `tinyfish` is what TinyFish's fetch API made of the same link, for the 954 where it was asked. On the last check 2,962 (77%) were `ok`.
+
+```sh
+node bench/js/live.mjs              # try the failed ones again and update the file
+node bench/js/live.mjs "http 403"   # only those
+```
+
+Links that were `ok` are not tried again without `--all`, and results change with the network and the day. In a sample of 150, 4 that had worked failed later.

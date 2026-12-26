@@ -69,7 +69,9 @@ jobs:
           npm run build
           npm test
       - name: Test site
-        run: node --test site/fetch.test.mjs
+        run: |
+          npm ci --ignore-scripts --prefix site
+          node --test site/*.test.mjs
 
   msrv:
     name: Oldest supported Rust

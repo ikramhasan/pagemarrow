@@ -2,18 +2,15 @@
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import http from 'node:http'
-import { createRequire } from 'node:module'
 import { hostname } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { Worker } from 'node:worker_threads'
-import { getPage } from './fetch.mjs'
+import { open } from './read.mjs'
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url))
-const pagemarrow = createRequire(import.meta.url)('../bindings/node')
 const PORT = +(process.env.PORT || 4177),
   HOSTS = (process.env.HOST || '127.0.0.1').split(',')
 const hasDefuddle = existsSync(at('../bench/js/node_modules/defuddle'))
-pagemarrow.extract('<p>warm up</p>')
 function defuddle(html, url) {
   return new Promise((ok) => {
     const w = new Worker(at('../bench/js/site-worker.mjs'), {
@@ -32,14 +29,6 @@ function defuddle(html, url) {
       end({ error: 'Defuddle failed on this page.' })
     })
   })
-}
-function ours(p, title) {
-  const o = { url: p.url, title },
-    t = performance.now(),
-    r = pagemarrow.extract(p.html, o),
-    ms = performance.now() - t
-  const { content, ...meta } = r
-  return { ms, markdown: content, html: pagemarrow.extract(p.html, { ...o, format: 'html' }).content, meta }
 }
 const FILES = {
   '/': ['index.html', 'text/html'],
@@ -91,25 +80,28 @@ async function handle(q, s) {
     }
     if (api) {
       enter()
-      const p = await getPage(u.searchParams.get('url')),
+      const { page: p, result } = await open(u.searchParams.get('url'), u.searchParams.get('title') !== '0'),
         r = {
           url: p.url,
           status: p.status,
-          bytes: p.html.length,
+          bytes: (p.body || p.html).length,
           fetchMs: p.ms,
-          pagemarrow: ours(p, u.searchParams.get('title') !== '0'),
+          via: p.via,
+          pagemarrow: result,
         }
       if (u.searchParams.get('compare') === '1')
-        r.defuddle = hasDefuddle
-          ? await defuddle(p.html.toString('utf8'), p.url)
-          : { error: 'Defuddle is not installed in bench/js.' }
+        r.defuddle = p.body
+          ? { error: 'Defuddle reads web pages only.' }
+          : hasDefuddle
+            ? await defuddle(p.html.toString('utf8'), p.url)
+            : { error: 'Defuddle is not installed in bench/js.' }
       return send(200, 'application/json', JSON.stringify(r))
     }
     const link = q.url.slice(1) // like defuddle.md: /<link> gives plain Markdown
     if (!/^(https?:|[^/]+\.[a-z]{2,})/i.test(link) || link === 'favicon.ico')
       return send(404, 'text/plain', 'Not found')
     enter()
-    send(200, 'text/markdown', ours(await getPage(link), true).markdown)
+    send(200, 'text/markdown', (await open(link)).result.markdown)
   } catch (e) {
     if (!e.user) console.error(e)
     const m = e.user ? e.message : 'Something went wrong in the server.'

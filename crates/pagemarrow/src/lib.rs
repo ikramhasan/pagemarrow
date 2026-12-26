@@ -1,6 +1,7 @@
 pub mod blocks;
 pub mod date;
 pub mod dom;
+mod embedded;
 pub mod entities;
 pub mod extract;
 pub mod features;
