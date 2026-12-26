@@ -1,4 +1,11 @@
-# pagemarrow
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/logo-dark.svg">
+    <img src="assets/logo/logo-light.svg" alt="pagemarrow" height="72">
+  </picture>
+</h1>
+
+![pagemarrow: Just the content.](assets/banner.png)
 
 [![CI](https://github.com/ikramhasan/pagemarrow/actions/workflows/ci.yml/badge.svg)](https://github.com/ikramhasan/pagemarrow/actions/workflows/ci.yml)
 
