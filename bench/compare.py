@@ -1,5 +1,6 @@
 """Did extraction get worse? compare.py <old wcp-bench> <new wcp-bench>: both builds on the development corpora.
-Prints a Markdown report; exits with 1 if a score fell by more than its limit, or a page newly crashes or hangs."""
+Prints a Markdown report; exits with 1 if a score fell by more than its limit, many pages collapsed,
+or a page newly crashes or hangs."""
 
 import json
 import sys
@@ -14,6 +15,7 @@ R = Path(__file__).resolve().parent.parent
 CORPORA = {"wcxb_dev": "WCXB dev", "wmb_train": "WebMainBench"}
 ELEMENTS = {"heading": "headings", "listitem": "list items", "tablerow": "table rows"}
 TEXT, STRUCTURE = 0.001, 0.002  # the same pages always score the same, so there is no noise to allow for
+COLLAPSE, COLLAPSED = 0.3, 10  # an average can hide this many pages losing this much each
 WORST = 15
 
 
@@ -63,10 +65,16 @@ def main():
     for k, name in ELEMENTS.items():
         line(f"WebMainBench, {name}", f1(s["old"][k]), f1(s["new"][k]), STRUCTURE)
 
+    n = sum(x[0] <= -COLLAPSE for x in pages)
+    notes.append(f"- {n} pages lost {COLLAPSE} or more (limit {COLLAPSED})")
+    if n > COLLAPSED:
+        failed.append(f"{n} pages lost {COLLAPSE} or more")
     failed += dict.fromkeys(crashed)  # once per page, though text and Markdown both fail
     print("## Extraction quality\n")
     more = [f"- and {len(failed) - WORST} more"] if len(failed) > WORST else []
-    print("\n".join([f"- **Failed:** {x}" for x in failed[:WORST]] + more) or "No score fell by more than its limit.")
+    print(
+        "\n".join([f"- **Failed:** {x}" for x in failed[:WORST]] + more) or "Nothing got worse by more than its limit."
+    )
     print("\n| F1 | before | after | change | limit | |\n|---|---|---|---|---|---|")
     print("\n".join([*table, "", *notes]))
     worst = [x for x in sorted(pages)[:WORST] if x[0] < 0]

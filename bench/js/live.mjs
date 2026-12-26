@@ -66,7 +66,7 @@ process.exit(0)
 
 /** Links that worked before and do not now, after two more tries. Returns the exit code. */
 async function sample() {
-  const LIMIT = { reading: 0.02, fetching: 0.1 } // share of the sample that may fail
+  const LIMIT = { reading: 0.02, fetching: 0.05 } // share of the sample that may fail
   const list = readFileSync(new URL('../live-sample.txt', import.meta.url), 'utf8')
     .trim()
     .split('\n')
