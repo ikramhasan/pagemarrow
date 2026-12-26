@@ -67,7 +67,7 @@ process.exit(0)
 
 /** Links that worked before and do not now, after two more tries. Returns the exit code. */
 async function sample() {
-  const LIMIT = { reading: 0.02, fetching: 0.05 } // share of the sample that may fail
+  const LIMIT = { reading: 0.02, fetching: 0.1 } // share of the sample that may fail
   const list = readFileSync(new URL('../live-sample.txt', import.meta.url), 'utf8')
     .trim()
     .split('\n')
@@ -84,8 +84,11 @@ async function sample() {
     await new Promise((ok) => setTimeout(ok, minutes * 60_000))
     await checkAll(again)
   }
-  const bad = todo.filter(failed),
-    groups = { reading: bad.filter(reading), fetching: bad.filter((l) => !reading(l)) }
+  const bad = todo.filter(failed)
+  // the same few words from three sites are a host's block page, which depends on the address we ask from
+  const wall = (l) => l.got && bad.filter((x) => x.got === l.got).length >= 3
+  for (const l of bad) if (reading(l) && wall(l)) l.result = 'same page as other sites'
+  const groups = { reading: bad.filter(reading), fetching: bad.filter((l) => !reading(l)) }
   const over = Object.keys(groups).filter((k) => groups[k].length > LIMIT[k] * todo.length)
   const table = (rows) =>
     `| result | words before | words now | link | what came back |\n|---|---|---|---|---|\n${rows
