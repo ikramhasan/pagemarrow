@@ -35,29 +35,14 @@ jobs:
       - run: npx --yes @biomejs/biome@2.6.12 ci .
       - uses: docker://rhysd/actionlint:1.7.12
 
-  # macOS minutes cost ten times as much on private repositories, so it runs only after merging.
-  platforms:
-    name: Pick platforms
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    outputs:
-      os: ${{ steps.pick.outputs.os }}
-    steps:
-      - id: pick
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = pull_request ]; then echo 'os=["ubuntu-latest","windows-latest"]'; else echo 'os=["ubuntu-latest","windows-latest","macos-latest"]'; fi >> "$GITHUB_OUTPUT"
-
   test:
     name: Test (${{ matrix.os }})
-    needs: platforms
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.platforms.outputs.os) }}
+        os: [ubuntu-latest, windows-latest, macos-latest]
     defaults:
       run: { shell: bash }
     steps:
@@ -111,7 +96,7 @@ jobs:
   ok:
     name: CI passed
     if: always()
-    needs: [lint, platforms, test, msrv, dependencies]
+    needs: [lint, test, msrv, dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

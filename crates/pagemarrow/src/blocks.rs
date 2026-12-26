@@ -12,12 +12,12 @@ impl Hasher for Fx {
     }
     #[inline]
     fn write(&mut self, b: &[u8]) {
-        let mut c = b.chunks_exact(8);
-        for x in &mut c {
-            self.write_u64(u64::from_le_bytes(x.try_into().unwrap()));
+        let (words, rest) = b.as_chunks::<8>();
+        for x in words {
+            self.write_u64(u64::from_le_bytes(*x));
         }
         let mut t = b.len() as u64;
-        for &x in c.remainder() {
+        for &x in rest {
             t = (t << 8) | x as u64;
         }
         self.write_u64(t);

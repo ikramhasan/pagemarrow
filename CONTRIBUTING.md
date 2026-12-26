@@ -11,7 +11,7 @@ npx @biomejs/biome@2.6.12 check --write .                # JavaScript
 node --test site/fetch.test.mjs
 ```
 
-CI runs the same checks on Linux and Windows, and on macOS after a merge to `main`.
+CI runs the same checks, with the tests on Linux, Windows and macOS.
 
 ## A page comes out wrong
 
