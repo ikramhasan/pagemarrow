@@ -1,6 +1,6 @@
 # Contributing
 
-You need Rust 1.88 or newer. Python 3.9+ and Node.js 20+ are needed only for their bindings.
+You need Rust 1.88 or newer. Python 3.9+ and Node.js 20+ are needed only for their bindings. The link-reading site requires Node.js 22.23.4 or newer.
 
 ```sh
 cargo test                                               # library, snapshots, broken input
@@ -11,7 +11,7 @@ npx @biomejs/biome@2.6.12 check --write .                # JavaScript
 npm ci --prefix site && node --test site/*.test.mjs
 ```
 
-CI runs the same checks, with the tests on Linux, Windows and macOS.
+CI runs the same checks, with the tests on Linux and Windows.
 
 It also runs the extractor from before and after your change on 7,849 development pages, and fails if a score falls by more than its limit in `bench/compare.py`, more than 10 pages collapse, or a page newly crashes. If a drop is intended, explain it in the pull request and raise the limit there. The job summary lists the pages that lost most. To run it yourself (downloads 1.4 GB the first time):
 

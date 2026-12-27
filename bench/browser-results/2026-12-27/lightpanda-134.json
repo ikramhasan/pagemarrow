@@ -1,0 +1,1397 @@
+{
+  "engine": "lightpanda",
+  "input": "/tmp/browser-bench/urls-134.json",
+  "page_timeout_ms": 7000,
+  "pages": 134,
+  "successful": 67,
+  "errors": 18,
+  "median_ms": 2349.6,
+  "p95_ms": 6452.8,
+  "max_ms": 9559.1,
+  "cpu_ticks": 17589,
+  "initial_memory": {
+    "rss_kb": 15908,
+    "hwm_kb": 15908,
+    "pss_kb": 13434
+  },
+  "peak_memory": {
+    "rss_kb": 495088,
+    "hwm_kb": 495088,
+    "pss_kb": 491518
+  },
+  "final_memory": {
+    "rss_kb": 254752,
+    "hwm_kb": 494112,
+    "pss_kb": 250919
+  },
+  "results": [
+    {
+      "index": 0,
+      "url": "https://britannica.com/topic/Hanseatic-League",
+      "prior_result": "http 403",
+      "elapsed_ms": 4318.2,
+      "html_bytes": 1078729,
+      "words": 2884,
+      "title": "Hanseatic League",
+      "success": true
+    },
+    {
+      "index": 1,
+      "url": "https://www.worldhistory.org/image/16368/map-of-the-hanseatic-league-trade-network-c-1400/",
+      "prior_result": "http 403",
+      "elapsed_ms": 4466.2,
+      "html_bytes": 365092,
+      "words": 256,
+      "title": "Map of the Hanseatic League Trade Network, c. 1400",
+      "success": true
+    },
+    {
+      "index": 2,
+      "url": "https://www.reddit.com/r/rust/comments/1lxoou2/how_do_you_test_if_an_async_function_is_cancel/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2578.1,
+      "html_bytes": 778759,
+      "words": 465,
+      "title": "How do you test if an async function is cancel safe?",
+      "success": true
+    },
+    {
+      "index": 3,
+      "url": "https://dpreview.com/reviews/buying-guide-best-mirrorless-cameras",
+      "prior_result": "http 403",
+      "elapsed_ms": 8032.3,
+      "html_bytes": 4537540,
+      "words": 4330,
+      "title": "The 9 Best mirrorless cameras in 2026",
+      "success": true
+    },
+    {
+      "index": 4,
+      "url": "https://dpreview.com/reviews/buying-guide-best-cameras-under-1000",
+      "prior_result": "http 403",
+      "elapsed_ms": 4467,
+      "html_bytes": 2307200,
+      "words": 2110,
+      "title": "The best cameras under $1000 in 2026",
+      "success": true
+    },
+    {
+      "index": 5,
+      "url": "https://nhsinform.scot/illnesses-and-conditions/nutritional/vitamin-b12-deficiency",
+      "prior_result": "http 403",
+      "elapsed_ms": 488.1,
+      "html_bytes": 92,
+      "words": 7,
+      "success": false
+    },
+    {
+      "index": 6,
+      "url": "https://www.reddit.com/r/learnpython/comments/123iw6q/whats_the_advantage_of_using_asynciotaskgroup/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2307.3,
+      "html_bytes": 763142,
+      "words": 90,
+      "title": "What's the advantage of using asyncio.TaskGroup()",
+      "success": true
+    },
+    {
+      "index": 7,
+      "url": "https://www.facebook.com/fb-answers/mdn-javascript-array-methods-reference/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 1878.7,
+      "html_bytes": 552043,
+      "words": 354,
+      "title": "Facebook",
+      "success": true
+    },
+    {
+      "index": 8,
+      "url": "https://www.reddit.com/r/PostgreSQL/comments/10f5jn3/index_not_being_used_for_query/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2369.9,
+      "html_bytes": 784570,
+      "words": 189,
+      "title": "Index not being used for query",
+      "success": true
+    },
+    {
+      "index": 9,
+      "url": "https://www.kbb.com/toyota/corolla/2018/common-problems/",
+      "prior_result": "http 403",
+      "elapsed_ms": 192.3,
+      "html_bytes": 340,
+      "words": 34,
+      "warning": "challenge",
+      "title": "Access Denied",
+      "success": false
+    },
+    {
+      "index": 10,
+      "url": "https://stpetemitsubishi.com/blog/used-toyota-corolla-buying-guide-sda",
+      "prior_result": "http 502",
+      "elapsed_ms": 662.6,
+      "html_bytes": 178,
+      "words": 3,
+      "title": "502",
+      "success": false
+    },
+    {
+      "index": 11,
+      "url": "https://www.reddit.com/r/COROLLA/comments/939wao/2018_corolla_questions_just_purchased_endless/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2092.6,
+      "html_bytes": 781444,
+      "words": 434,
+      "title": "2018 Corolla Questions - just purchased, endless problems",
+      "success": true
+    },
+    {
+      "index": 12,
+      "url": "https://www.reddit.com/r/hiking/comments/1hqejm6/hiking_boots_for_wide_feet/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2247.2,
+      "html_bytes": 896912,
+      "words": 53,
+      "title": "Hiking Boots for wide feet",
+      "success": false
+    },
+    {
+      "index": 13,
+      "url": "https://cnn.com/cnn-underscored/outdoors/best-hiking-boots",
+      "prior_result": "http 403",
+      "elapsed_ms": 5749.2,
+      "html_bytes": 13866461,
+      "words": 6030,
+      "title": "10 hikers tested 13 pairs of hiking boots over dozens of miles. These 4 are the best",
+      "success": true
+    },
+    {
+      "index": 14,
+      "url": "https://www.quora.com/What-are-some-good-earbuds-similar-to-the-Apple-ones-for-under-50",
+      "prior_result": "http 403",
+      "elapsed_ms": 1349.2,
+      "html_bytes": 468353,
+      "words": 216,
+      "title": "What are some good earbuds similar to the Apple ones for under $50?",
+      "success": true
+    },
+    {
+      "index": 15,
+      "url": "https://ikea.com/us/en/catalog/categories/series/28102?itm_element=Button-HPspot2",
+      "prior_result": "short",
+      "elapsed_ms": 3561,
+      "html_bytes": 1213610,
+      "words": 60,
+      "title": "Products",
+      "success": false
+    },
+    {
+      "index": 16,
+      "url": "https://travel.state.gov/en/international-travel/travel-advisories/vietnam.html",
+      "prior_result": "http 403",
+      "elapsed_ms": 1463.6,
+      "html_bytes": 45374,
+      "words": 39,
+      "warning": "challenge",
+      "title": "travel.state.gov",
+      "success": false
+    },
+    {
+      "index": 17,
+      "url": "https://www.travelyesplease.com/travel-blog-3-days-in-kyoto-itinerary/",
+      "prior_result": "http 403",
+      "elapsed_ms": 329.8,
+      "html_bytes": 45301,
+      "words": 39,
+      "warning": "challenge",
+      "title": "www.travelyesplease.com",
+      "success": false
+    },
+    {
+      "index": 18,
+      "url": "https://muchbetteradventures.com/magazine/highest-mountains-south-america",
+      "prior_result": "http 403",
+      "elapsed_ms": 319.8,
+      "html_bytes": 45389,
+      "words": 37,
+      "warning": "challenge",
+      "title": "Just a moment...",
+      "success": false
+    },
+    {
+      "index": 19,
+      "url": "https://weather2visit.com/europe/iceland/reykjavik.htm",
+      "prior_result": "http 403",
+      "elapsed_ms": 74.9,
+      "html_bytes": 6184,
+      "words": 104,
+      "warning": "challenge",
+      "title": "Sorry, you have been blocked",
+      "success": false
+    },
+    {
+      "index": 20,
+      "url": "https://www.energy-storage.news/",
+      "prior_result": "http 403",
+      "elapsed_ms": 3692.9,
+      "html_bytes": 434287,
+      "words": 770,
+      "title": "Energy-Storage.News",
+      "success": true
+    },
+    {
+      "index": 21,
+      "url": "https://www.renewableenergyworld.com/",
+      "prior_result": "http 403",
+      "elapsed_ms": 89.8,
+      "html_bytes": 5329,
+      "words": 104,
+      "warning": "challenge",
+      "title": "Sorry, you have been blocked",
+      "success": false
+    },
+    {
+      "index": 22,
+      "url": "https://www.power-eng.com/energy-storage/",
+      "prior_result": "http 403",
+      "elapsed_ms": 93.9,
+      "html_bytes": 5307,
+      "words": 105,
+      "warning": "challenge",
+      "title": "Sorry, you have been blocked",
+      "success": false
+    },
+    {
+      "index": 23,
+      "url": "https://www.utilitydive.com/topic/storage/",
+      "prior_result": "http 403",
+      "elapsed_ms": 3302.2,
+      "html_bytes": 639169,
+      "words": 1289,
+      "title": "Energy Storage",
+      "success": true
+    },
+    {
+      "index": 24,
+      "url": "https://www.sofascore.com/football/tournament/europe/uefa-champions-league/7",
+      "prior_result": "That link is application/json, not a web page.",
+      "elapsed_ms": 46.2,
+      "html_bytes": 135,
+      "words": 5,
+      "success": false
+    },
+    {
+      "index": 25,
+      "url": "http://mayoclinic.com/health/appendicitis/DS00274/DSECTION=symptoms",
+      "prior_result": "http 403",
+      "elapsed_ms": 8853.8,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "LP.waitUntil: {\"code\":-31998,\"message\":\"Timeout\"}"
+    },
+    {
+      "index": 26,
+      "url": "https://health.umms.org/emergency-care/recognizing-appendicitis/",
+      "prior_result": "http 403",
+      "elapsed_ms": 419.7,
+      "html_bytes": 45342,
+      "words": 39,
+      "warning": "challenge",
+      "title": "health.umms.org",
+      "success": false
+    },
+    {
+      "index": 27,
+      "url": "https://www.youtube.com/watch?v=2324zMLFYC8",
+      "prior_result": "short",
+      "elapsed_ms": 2018.5,
+      "html_bytes": 1498788,
+      "words": 58,
+      "title": "Can I take ibuprofen and paracetamol together? - Common Health Questions | NHS",
+      "success": false
+    },
+    {
+      "index": 28,
+      "url": "https://fhft.nhs.uk/patients-and-visitors/patient-information-library/ibuprofen-and-paracetamol-advice-sheet",
+      "prior_result": "http 403",
+      "elapsed_ms": 1147.8,
+      "html_bytes": 926,
+      "words": 0,
+      "warning": "challenge",
+      "success": false
+    },
+    {
+      "index": 29,
+      "url": "https://www.reddit.com/r/math/comments/2k8hin/the_fourier_transform_explained_in_one_sentence/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2490.6,
+      "html_bytes": 810880,
+      "words": 203,
+      "title": "The Fourier Transform, explained in one sentence (an oldie, but a goodie)",
+      "success": true
+    },
+    {
+      "index": 30,
+      "url": "https://www.sciencedirect.com/science/article/pii/S1465324922010519",
+      "prior_result": "http 403",
+      "elapsed_ms": 10915.2,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "LP.waitUntil: {\"code\":-31998,\"message\":\"Timeout\"}"
+    },
+    {
+      "index": 31,
+      "url": "https://portlandpress.com/biochemj/article/475/11/1955/49720/CRISPR-base-editors-genome-editing-without-double",
+      "prior_result": "http 403",
+      "elapsed_ms": 387.8,
+      "html_bytes": 45500,
+      "words": 37,
+      "warning": "challenge",
+      "title": "Just a moment...",
+      "success": false
+    },
+    {
+      "index": 32,
+      "url": "https://www.nature.com/articles/s41587-020-0561-9",
+      "prior_result": "http 503",
+      "elapsed_ms": 65.2,
+      "html_bytes": 8732,
+      "words": 51,
+      "title": "Springer Nature",
+      "success": false
+    },
+    {
+      "index": 33,
+      "url": "https://www.science.org/content/article/novel-crispr-derived-base-editors-surgically-alter-dna-or-rna-offering-new-ways-fix",
+      "prior_result": "http 403",
+      "elapsed_ms": 309.8,
+      "html_bytes": 45635,
+      "words": 39,
+      "warning": "challenge",
+      "title": "www.science.org",
+      "success": false
+    },
+    {
+      "index": 34,
+      "url": "https://ancient.eu/Hypatia",
+      "prior_result": "http 403",
+      "elapsed_ms": 5863.3,
+      "html_bytes": 529915,
+      "words": 2250,
+      "title": "Hypatia of Alexandria",
+      "success": true
+    },
+    {
+      "index": 35,
+      "url": "https://warroom.armywarcollege.edu/articles/thirty-years-war/",
+      "prior_result": "http 202",
+      "elapsed_ms": 2280.4,
+      "html_bytes": 2030,
+      "words": 27,
+      "warning": "challenge",
+      "title": "JavaScript is disabled",
+      "success": false
+    },
+    {
+      "index": 36,
+      "url": "https://academic.oup.com/ehr/article-abstract/CXXIII/502/554/413775",
+      "prior_result": "http 403",
+      "elapsed_ms": 358.5,
+      "html_bytes": 45344,
+      "words": 39,
+      "warning": "challenge",
+      "title": "academic.oup.com",
+      "success": false
+    },
+    {
+      "index": 37,
+      "url": "https://www.reddit.com/r/AskHistorians/comments/2d29ci/what_were_the_main_causes_of_the_thirty_years_war/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2417.8,
+      "html_bytes": 764370,
+      "words": 120,
+      "title": "What were the main causes of the Thirty Years War in the 17th century, and why do historians place so much importance on the treaty of Westphalia that ended it?",
+      "success": true
+    },
+    {
+      "index": 38,
+      "url": "https://tamarack.bibliocommons.com/v2/record/S134C2036459",
+      "prior_result": "http 403",
+      "elapsed_ms": 3246.4,
+      "html_bytes": 126,
+      "words": 2,
+      "warning": "challenge",
+      "title": "403 Forbidden",
+      "success": false
+    },
+    {
+      "index": 39,
+      "url": "http://allrecipes.com/Recipe/chickpea-curry/Detail.aspx",
+      "prior_result": "http 403",
+      "elapsed_ms": 3973,
+      "html_bytes": 1491705,
+      "words": 751,
+      "title": "Chickpea Curry",
+      "success": true
+    },
+    {
+      "index": 40,
+      "url": "https://www.reddit.com/r/espresso/comments/1bu1y7v/grind_size_not_working_with_espresso_machine/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2110.3,
+      "html_bytes": 738296,
+      "words": 113,
+      "title": "Grind size not working with espresso machine",
+      "success": true
+    },
+    {
+      "index": 41,
+      "url": "https://coffeemeawake.com/espresso-coffee-grind-size",
+      "prior_result": "http 403",
+      "elapsed_ms": 2349.6,
+      "html_bytes": 222334,
+      "words": 1531,
+      "title": "Espresso Coffee Grind Size: How Fine Should You Grind?",
+      "success": true
+    },
+    {
+      "index": 42,
+      "url": "https://www.facebook.com/groups/766781810558367/posts/957881294781750/",
+      "prior_result": "short",
+      "elapsed_ms": 3875.9,
+      "html_bytes": 1392577,
+      "words": 78,
+      "title": "ARAM® ESPRESSO MAKER USER@TH | Trying and error with my regular commercial espresso grind size, 23 grams of coffee and I know it will be slightly channeling due to thick bed of coff...",
+      "success": false
+    },
+    {
+      "index": 43,
+      "url": "https://allrecipes.com/recipe/14685/slow-cooker-beef-stew-i",
+      "prior_result": "http 403",
+      "elapsed_ms": 2487,
+      "html_bytes": 1414237,
+      "words": 862,
+      "title": "Slow Cooker Beef Stew",
+      "success": true
+    },
+    {
+      "index": 44,
+      "url": "https://allrecipes.com/recipe/25200/slow-cooker-beef-stew-iv",
+      "prior_result": "http 403",
+      "elapsed_ms": 2801.1,
+      "html_bytes": 1414421,
+      "words": 855,
+      "title": "Easy Slow Cooker Beef Stew",
+      "success": true
+    },
+    {
+      "index": 45,
+      "url": "https://allrecipes.com/recipe/215565/make-ahead-slow-cooker-beef-stew?print=",
+      "prior_result": "http 403",
+      "elapsed_ms": 2473.1,
+      "html_bytes": 177723,
+      "words": 566,
+      "title": "Make-Ahead Slow Cooker Beef Stew",
+      "success": true
+    },
+    {
+      "index": 46,
+      "url": "https://allrecipes.com/recipe/236449/easy-beef-stew-for-the-slow-cooker",
+      "prior_result": "http 403",
+      "elapsed_ms": 2424.8,
+      "html_bytes": 1379531,
+      "words": 573,
+      "title": "Easy Beef Stew for the Slow Cooker",
+      "success": true
+    },
+    {
+      "index": 47,
+      "url": "https://mayoclinic.org/healthy-lifestyle/adult-health/in-depth/back-pain/art-20546859?p=1&s=2",
+      "prior_result": "http 403",
+      "elapsed_ms": 9689.4,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "LP.waitUntil: {\"code\":-31998,\"message\":\"Timeout\"}"
+    },
+    {
+      "index": 48,
+      "url": "https://carnegiescience.edu/news/six-wild-discoveries-jwst",
+      "prior_result": "http 307",
+      "elapsed_ms": 3168.6,
+      "html_bytes": 227028,
+      "words": 3238,
+      "title": "Six Wild Discoveries from JWST",
+      "success": true
+    },
+    {
+      "index": 49,
+      "url": "https://www.reddit.com/r/explainlikeimfive/comments/1mf4nnu/eli5_why_can_the_moon_pull_the_tides_but_doesnt/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2255.6,
+      "html_bytes": 856694,
+      "words": 90,
+      "title": "ELI5: Why can the moon pull the tides, but doesn't majorly affect anything else?",
+      "success": true
+    },
+    {
+      "index": 50,
+      "url": "https://britannica.com/science/tide",
+      "prior_result": "http 403",
+      "elapsed_ms": 4327.1,
+      "html_bytes": 858321,
+      "words": 1475,
+      "title": "Tide",
+      "success": true
+    },
+    {
+      "index": 51,
+      "url": "https://www.iop.org/explore-physics/moon/how-does-moon-affect-earth",
+      "prior_result": "http 403",
+      "elapsed_ms": 1106.4,
+      "html_bytes": 181748,
+      "words": 1158,
+      "title": "How does the Moon affect the Earth?",
+      "success": true
+    },
+    {
+      "index": 52,
+      "url": "https://ncbi.nlm.nih.gov/books/NBK487359",
+      "prior_result": "challenge",
+      "elapsed_ms": 761.7,
+      "html_bytes": 27797,
+      "words": 20,
+      "warning": "challenge",
+      "title": "Checking your browser",
+      "success": false
+    },
+    {
+      "index": 53,
+      "url": "https://ohns.ucsf.edu/sleepsurgery/patient-care/sleep-apnea-treamen",
+      "prior_result": "http 403",
+      "elapsed_ms": 707.2,
+      "html_bytes": 45331,
+      "words": 39,
+      "warning": "challenge",
+      "title": "ohns.ucsf.edu",
+      "success": false
+    },
+    {
+      "index": 54,
+      "url": "https://mayoclinic.org/diseases-conditions/obstructive-sleep-apnea/diagnosis-treatment/drc-20352095",
+      "prior_result": "http 403",
+      "elapsed_ms": 8612.1,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "LP.waitUntil: {\"code\":-31998,\"message\":\"Timeout\"}"
+    },
+    {
+      "index": 55,
+      "url": "https://hse.ie/medicines/metformin/side-effects-of-metformin",
+      "prior_result": "http 403",
+      "elapsed_ms": 1519.6,
+      "html_bytes": 45318,
+      "words": 39,
+      "warning": "challenge",
+      "title": "www.hse.ie",
+      "success": false
+    },
+    {
+      "index": 56,
+      "url": "https://chemistrytalk.org/electronegativity-chart-trends/",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7012.3,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 57,
+      "url": "https://www.navyfederal.org/makingcents/investing/etf-vs-mutual-fund-vs-index-fund.html",
+      "prior_result": "http 403",
+      "elapsed_ms": 430.1,
+      "html_bytes": 371,
+      "words": 39,
+      "warning": "challenge",
+      "title": "Access Denied",
+      "success": false
+    },
+    {
+      "index": 58,
+      "url": "https://sofi.com/learn/content/etfs-vs-index-funds",
+      "prior_result": "http 403",
+      "elapsed_ms": 395.3,
+      "html_bytes": 315390,
+      "words": 33,
+      "title": "We encountered a small problem",
+      "success": false
+    },
+    {
+      "index": 59,
+      "url": "https://cacm.acm.org/news/room-temperature-superconductivity-heats-up/",
+      "prior_result": "http 403",
+      "elapsed_ms": 1788.7,
+      "html_bytes": 158787,
+      "words": 1864,
+      "title": "Room-Temperature Superconductivity Heats Up",
+      "success": true
+    },
+    {
+      "index": 60,
+      "url": "https://monster.com/career-advice/cover-letters/cover-letter-with-no-experience",
+      "prior_result": "http 403",
+      "elapsed_ms": 1838.1,
+      "html_bytes": 1546,
+      "words": 0,
+      "warning": "needs_js",
+      "title": "monster.com",
+      "success": false
+    },
+    {
+      "index": 61,
+      "url": "https://indeed.com/career-advice/career-development/how-to-write-a-cover-letter-with-no-experience?:~:text=This%20is%20the%20section%20of_prepare%20you%20for%20the%20position.",
+      "prior_result": "http 403",
+      "elapsed_ms": 401.7,
+      "html_bytes": 39572,
+      "words": 19,
+      "warning": "challenge",
+      "title": "Just a moment...",
+      "success": false
+    },
+    {
+      "index": 62,
+      "url": "https://www.youthcentral.vic.gov.au/jobs/resumes-and-cover-letters/sample-cover-letters/cover-letter-no-work-experience",
+      "prior_result": "http 403",
+      "elapsed_ms": 3124.8,
+      "html_bytes": 122511,
+      "words": 788,
+      "title": "Cover letter: No work experience",
+      "success": true
+    },
+    {
+      "index": 63,
+      "url": "https://tradingeconomics.com/country-list/inflation-rate",
+      "prior_result": "short",
+      "elapsed_ms": 828.4,
+      "html_bytes": 176193,
+      "words": 453,
+      "title": "Inflation Rate",
+      "success": true
+    },
+    {
+      "index": 64,
+      "url": "https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG",
+      "prior_result": "http 403",
+      "elapsed_ms": 4078,
+      "html_bytes": 1573989,
+      "words": 1681,
+      "title": "Inflation, consumer prices (annual %)",
+      "success": true
+    },
+    {
+      "index": 65,
+      "url": "https://sigmanomics.com/indicators/inflation-rate-yoy",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7029.2,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 66,
+      "url": "https://lermuseum.org/first-world-war/causes",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7026.6,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 67,
+      "url": "https://worldhistory.org/article/2723/the-causes-of-wwi",
+      "prior_result": "http 403",
+      "elapsed_ms": 5218.8,
+      "html_bytes": 571273,
+      "words": 3035,
+      "title": "The Causes of WWI",
+      "success": true
+    },
+    {
+      "index": 68,
+      "url": "https://www.stonex.com/en-us/business/financial-glossary/quantitative-easing/",
+      "prior_result": "http 403",
+      "elapsed_ms": 428.2,
+      "html_bytes": 45381,
+      "words": 39,
+      "warning": "challenge",
+      "title": "www.stonex.com",
+      "success": false
+    },
+    {
+      "index": 69,
+      "url": "https://britannica.com/event/Meiji-Restoration",
+      "prior_result": "http 403",
+      "elapsed_ms": 3269.6,
+      "html_bytes": 882531,
+      "words": 2921,
+      "title": "Meiji Restoration",
+      "success": true
+    },
+    {
+      "index": 70,
+      "url": "http://britannica.com/event/Partition-of-India",
+      "prior_result": "http 403",
+      "elapsed_ms": 3151,
+      "html_bytes": 1147552,
+      "words": 19301,
+      "title": "Partition of India",
+      "success": true
+    },
+    {
+      "index": 71,
+      "url": "https://atif.scholar.princeton.edu/document/25",
+      "prior_result": "http 403",
+      "elapsed_ms": 1818,
+      "html_bytes": 76,
+      "words": 0,
+      "success": false
+    },
+    {
+      "index": 72,
+      "url": "https://datacamp.com/cheat-sheet/sql-window-functions-cheat-sheet",
+      "prior_result": "http 403",
+      "elapsed_ms": 2439.5,
+      "html_bytes": 1213650,
+      "words": 1742,
+      "title": "SQL Window Functions Cheat Sheet",
+      "success": true
+    },
+    {
+      "index": 73,
+      "url": "https://elias-nordlinder.medium.com/why-window-functions-will-make-your-sql-life-easier-acc262430c67",
+      "prior_result": "http 403",
+      "elapsed_ms": 5504.9,
+      "html_bytes": 413937,
+      "words": 1445,
+      "title": "Why Window Functions will make your SQL life easier",
+      "success": true
+    },
+    {
+      "index": 74,
+      "url": "https://britannica.com/technology/printing-press",
+      "prior_result": "http 403",
+      "elapsed_ms": 4013.2,
+      "html_bytes": 893288,
+      "words": 2898,
+      "title": "Printing press",
+      "success": true
+    },
+    {
+      "index": 75,
+      "url": "https://postalmuseum.si.edu/exhibition/celebrating-hispanic-heritage-independence/sim%C3%B3n-bol%C3%ADvar",
+      "prior_result": "http 403",
+      "elapsed_ms": 464.8,
+      "html_bytes": 48461,
+      "words": 23,
+      "warning": "challenge",
+      "title": "Please continue when verification is complete.",
+      "success": false
+    },
+    {
+      "index": 76,
+      "url": "https://study.com/learn/lesson/simon-bolivar-facts-accomplishments.html",
+      "prior_result": "http 403",
+      "elapsed_ms": 198.5,
+      "html_bytes": 1532,
+      "words": 0,
+      "warning": "needs_js",
+      "title": "study.com",
+      "success": false
+    },
+    {
+      "index": 77,
+      "url": "https://www.reddit.com/r/askphilosophy/comments/leyz2o/can_someone_simply_explain_what_kant_categorical/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2332.3,
+      "html_bytes": 813536,
+      "words": 48,
+      "title": "Can someone SIMPLY explain what Kant categorical imperative is?",
+      "success": false
+    },
+    {
+      "index": 78,
+      "url": "https://www.quora.com/What-are-the-pros-and-cons-of-MySQL-and-PostgreSQL-Which-one-is-better-for-beginners",
+      "prior_result": "http 403",
+      "elapsed_ms": 1400.9,
+      "html_bytes": 510018,
+      "words": 1231,
+      "title": "What are the pros and cons of MySQL and PostgreSQL? Which one is better for beginners?",
+      "success": true
+    },
+    {
+      "index": 79,
+      "url": "https://www.reddit.com/r/DIY/comments/1uyikts/whats_the_best_cordless_drill_to_get_in_2026/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2646.3,
+      "html_bytes": 880464,
+      "words": 90,
+      "title": "What's the best cordless drill to get in 2026?",
+      "success": true
+    },
+    {
+      "index": 80,
+      "url": "https://www.cnn.com/cnn-underscored/reviews/best-drill",
+      "prior_result": "http 403",
+      "elapsed_ms": 7822,
+      "html_bytes": 13089399,
+      "words": 5397,
+      "title": "After months of driving hundreds of screws, I’ve found the 3 best drills you can buy",
+      "success": true
+    },
+    {
+      "index": 81,
+      "url": "https://www.facebook.com/fb-answers/overfit-in-machine-learning/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 1594.3,
+      "html_bytes": 501382,
+      "words": 181,
+      "title": "Facebook",
+      "success": true
+    },
+    {
+      "index": 82,
+      "url": "https://escolakids.uol.com.br/historia/brasil-colonia.htm",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7029.5,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 83,
+      "url": "https://brasilescola.uol.com.br/historiab/brasil-colonia.htm",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7020.1,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 84,
+      "url": "https://alunosonline.uol.com.br/historia-do-brasil/brasil-colonia.html",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7022.4,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 85,
+      "url": "https://mundoeducacao.uol.com.br/historiadobrasil/brasil-colonia.htm",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7037.1,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 86,
+      "url": "https://mundoeducacao.uol.com.br/historiadobrasil/colonizacao-brasil.htm",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7043.3,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 87,
+      "url": "https://volcano.si.edu/reports_weekly.cfm",
+      "prior_result": "http 403",
+      "elapsed_ms": 573.3,
+      "html_bytes": 48202,
+      "words": 23,
+      "warning": "challenge",
+      "title": "Please continue when verification is complete.",
+      "success": false
+    },
+    {
+      "index": 88,
+      "url": "https://id.nl/energie-en-klimaat/klimaat-en-luchtkwaliteit/klimaatbeheersing/hoe-werkt-een-warmtepomp",
+      "prior_result": "http 429",
+      "elapsed_ms": 277.7,
+      "html_bytes": 25316,
+      "words": 16,
+      "warning": "challenge",
+      "title": "Vercel Security Checkpoint",
+      "success": false
+    },
+    {
+      "index": 89,
+      "url": "https://www.vattenfall.nl/warmtepomp/hoe-werkt-een-warmtepomp/",
+      "prior_result": "http 403",
+      "elapsed_ms": 1858.2,
+      "html_bytes": 1785,
+      "words": 297,
+      "success": true
+    },
+    {
+      "index": 90,
+      "url": "https://earthobservatory.sg/earth-science-education/earth-science-faqs/geology-and-tectonics/what-are-the-biggest-historical-earthquakes",
+      "prior_result": "Could not load the page (SELF_SIGNED_CERT_IN_CHAIN).",
+      "elapsed_ms": 804.7,
+      "html_bytes": 139,
+      "words": 4,
+      "success": false
+    },
+    {
+      "index": 91,
+      "url": "https://recyourtrip.com/en/best-things-to-do-hanoi-vietnam/",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7060.3,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 92,
+      "url": "https://www.goya.com/en/recipes/empanadas-beef-turnovers/",
+      "prior_result": "http 403",
+      "elapsed_ms": 769.8,
+      "html_bytes": 45310,
+      "words": 39,
+      "warning": "challenge",
+      "title": "www.goya.com",
+      "success": false
+    },
+    {
+      "index": 93,
+      "url": "https://cargill.com/food-beverage/na/chocolate-history",
+      "prior_result": "http 403",
+      "elapsed_ms": 6452.8,
+      "html_bytes": 60577,
+      "words": 884,
+      "title": "The History of Chocolate",
+      "success": true
+    },
+    {
+      "index": 94,
+      "url": "https://www.magnumicecream.com/us/en/stories/about-us/the-history-of-chocolate.html",
+      "prior_result": "http 403",
+      "elapsed_ms": 3128.7,
+      "html_bytes": 453016,
+      "words": 1345,
+      "title": "Where Does Chocolate Come From?",
+      "success": true
+    },
+    {
+      "index": 95,
+      "url": "https://www.english-heritage.org.uk/easter/the-history-of-chocolate/",
+      "prior_result": "http 403",
+      "elapsed_ms": 745.2,
+      "html_bytes": 45351,
+      "words": 43,
+      "warning": "challenge",
+      "title": "www.english-heritage.org.uk",
+      "success": false
+    },
+    {
+      "index": 96,
+      "url": "https://barry-callebaut.com/en-US/about-us/media/press-kit/history-chocolate",
+      "prior_result": "http 403",
+      "elapsed_ms": 6011,
+      "html_bytes": 240438,
+      "words": 1344,
+      "title": "History of chocolate",
+      "success": true
+    },
+    {
+      "index": 97,
+      "url": "https://historia.nationalgeographic.com.es/a/imperio-incas_18661",
+      "prior_result": "http 403",
+      "elapsed_ms": 3702,
+      "html_bytes": 286712,
+      "words": 3178,
+      "title": "El Imperio de los incas: una sociedad jerarquizada y poderosa",
+      "success": true
+    },
+    {
+      "index": 98,
+      "url": "https://www.omniamutantur.es/wp-content/uploads/1438-El-Imperio-Inca.pdf",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7012.8,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 99,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41091491",
+      "prior_result": "short",
+      "elapsed_ms": 3116.7,
+      "html_bytes": 115905,
+      "words": 413,
+      "title": "Microplastics and Human Health",
+      "success": true
+    },
+    {
+      "index": 100,
+      "url": "https://www.orthoinfo.org/bodypart/elbow/tennis-elbow-lateral-epicondylitis/",
+      "prior_result": "http 404",
+      "elapsed_ms": 1247.6,
+      "html_bytes": 16532,
+      "words": 95,
+      "title": "Blocked",
+      "success": true
+    },
+    {
+      "index": 101,
+      "url": "https://hopkinsmedicine.org/health/conditions-and-diseases/lateral-epicondylitis-tennis-elbow",
+      "prior_result": "http 403",
+      "elapsed_ms": 7332.2,
+      "html_bytes": 228722,
+      "words": 966,
+      "title": "Lateral Epicondylitis (Tennis Elbow)",
+      "success": true
+    },
+    {
+      "index": 102,
+      "url": "https://www.mayoclinic.org/diseases-conditions/tennis-elbow/symptoms-causes/syc-20351987",
+      "prior_result": "http 403",
+      "elapsed_ms": 7985.1,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "LP.waitUntil: {\"code\":-31998,\"message\":\"Timeout\"}"
+    },
+    {
+      "index": 103,
+      "url": "https://timeandnavigation.si.edu/multimedia-asset/how-does-gps-work",
+      "prior_result": "http 403",
+      "elapsed_ms": 447.3,
+      "html_bytes": 48288,
+      "words": 23,
+      "warning": "challenge",
+      "title": "Please continue when verification is complete.",
+      "success": false
+    },
+    {
+      "index": 104,
+      "url": "https://novatel.com/support/knowledge-and-learning/what-is-gps-gnss",
+      "prior_result": "http 403",
+      "elapsed_ms": 2507.1,
+      "html_bytes": 235925,
+      "words": 1383,
+      "title": "What is GPS and how does it work?",
+      "success": true
+    },
+    {
+      "index": 105,
+      "url": "https://aboutestonia.com/things-to-do-in-tallinn",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7032.5,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 106,
+      "url": "https://www.abfabtravels.com/what-to-do-in-tbilisi-georgia/",
+      "prior_result": "http 502",
+      "elapsed_ms": 7047.2,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 107,
+      "url": "https://mustseeguide.com/georgia/tbilisi",
+      "prior_result": "http 429",
+      "elapsed_ms": 322.7,
+      "html_bytes": 25316,
+      "words": 16,
+      "warning": "challenge",
+      "title": "Vercel Security Checkpoint",
+      "success": false
+    },
+    {
+      "index": 108,
+      "url": "https://consumer.es/alimentacion/como-hacer-pan-casero.html",
+      "prior_result": "http 403",
+      "elapsed_ms": 128.4,
+      "html_bytes": 4927,
+      "words": 104,
+      "warning": "challenge",
+      "title": "Sorry, you have been blocked",
+      "success": false
+    },
+    {
+      "index": 109,
+      "url": "https://consum.es/entrenosotros/hacer-pan-casero",
+      "prior_result": "http 403",
+      "elapsed_ms": 6046.2,
+      "html_bytes": 899,
+      "words": 0,
+      "warning": "challenge",
+      "success": false
+    },
+    {
+      "index": 110,
+      "url": "https://lowes.com/n/how-to/patch-and-repair-drywall",
+      "prior_result": "http 403",
+      "elapsed_ms": 8656.1,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "LP.waitUntil: {\"code\":-31998,\"message\":\"Timeout\"}"
+    },
+    {
+      "index": 111,
+      "url": "https://homedepot.com/c/ah/how-to-patch-drywall/9ba683603be9fa5395fab90db38ddbf",
+      "prior_result": "http 403",
+      "elapsed_ms": 844.6,
+      "html_bytes": 367,
+      "words": 36,
+      "warning": "challenge",
+      "title": "Access Denied",
+      "success": false
+    },
+    {
+      "index": 112,
+      "url": "https://allrecipes.com/recipe/42968/pad-thai?print=",
+      "prior_result": "http 403",
+      "elapsed_ms": 4028.8,
+      "html_bytes": 188857,
+      "words": 330,
+      "success": true
+    },
+    {
+      "index": 113,
+      "url": "https://allrecipes.com/recipe/222350/authentic-pad-thai?print=",
+      "prior_result": "http 403",
+      "elapsed_ms": 2488.5,
+      "html_bytes": 184238,
+      "words": 422,
+      "title": "Authentic Pad Thai",
+      "success": true
+    },
+    {
+      "index": 114,
+      "url": "https://cooking.nytimes.com/recipes/1023042-pad-thai",
+      "prior_result": "http 403",
+      "elapsed_ms": 336.4,
+      "html_bytes": 1513,
+      "words": 0,
+      "warning": "needs_js",
+      "title": "nytimes.com",
+      "success": false
+    },
+    {
+      "index": 115,
+      "url": "https://allrecipes.com/recipe/278769/authentic-greek-moussaka",
+      "prior_result": "http 403",
+      "elapsed_ms": 2691.7,
+      "html_bytes": 1358105,
+      "words": 922,
+      "title": "Authentic Greek Moussaka",
+      "success": true
+    },
+    {
+      "index": 116,
+      "url": "https://www.williams-sonoma.com/recipe/moussaka.html",
+      "prior_result": "http 403",
+      "elapsed_ms": 5505.6,
+      "html_bytes": 360111,
+      "words": 593,
+      "title": "Moussaka",
+      "success": true
+    },
+    {
+      "index": 117,
+      "url": "https://allrecipes.com/recipe/19644/moussaka",
+      "prior_result": "http 403",
+      "elapsed_ms": 2962.1,
+      "html_bytes": 1430512,
+      "words": 706,
+      "title": "Moussaka",
+      "success": true
+    },
+    {
+      "index": 118,
+      "url": "https://kids.britannica.com/kids/article/Ottoman-Empire/353582",
+      "prior_result": "http 403",
+      "elapsed_ms": 2720.4,
+      "html_bytes": 583682,
+      "words": 389,
+      "title": "Ottoman Empire",
+      "success": true
+    },
+    {
+      "index": 119,
+      "url": "https://britannica.com/place/Ottoman-Empire",
+      "prior_result": "http 403",
+      "elapsed_ms": 3948.5,
+      "html_bytes": 841721,
+      "words": 2325,
+      "title": "Ottoman Empire",
+      "success": true
+    },
+    {
+      "index": 120,
+      "url": "https://britannica.com/summary/Ottoman-Empire-Timeline",
+      "prior_result": "http 403",
+      "elapsed_ms": 2375.5,
+      "html_bytes": 737041,
+      "words": 782,
+      "title": "Ottoman Empire Timeline",
+      "success": true
+    },
+    {
+      "index": 121,
+      "url": "https://ehistory.osu.edu/articles/ottoman-empire",
+      "prior_result": "http 403",
+      "elapsed_ms": 891.1,
+      "html_bytes": 45255,
+      "words": 39,
+      "warning": "challenge",
+      "title": "ehistory.osu.edu",
+      "success": false
+    },
+    {
+      "index": 122,
+      "url": "https://worldhistory.org/Ottoman_Empire",
+      "prior_result": "http 403",
+      "elapsed_ms": 6032.1,
+      "html_bytes": 524257,
+      "words": 3797,
+      "title": "Ottoman Empire",
+      "success": true
+    },
+    {
+      "index": 123,
+      "url": "https://hopkinsmedicine.org/health/conditions-and-diseases/irondeficiency-anemia",
+      "prior_result": "http 403",
+      "elapsed_ms": 6461.9,
+      "html_bytes": 231255,
+      "words": 1044,
+      "title": "Iron-Deficiency Anemia",
+      "success": true
+    },
+    {
+      "index": 124,
+      "url": "https://www.facebook.com/Peace104.3FM/posts/ghanas-population-reaches-337-million-as-economy-hits-gh-14-trillion-in-2025-gss/1703703838462560/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 3781,
+      "html_bytes": 943630,
+      "words": 315,
+      "title": "Ghana’s Population Reaches 33.7 Million As Economy Hits GH¢1.4 Trillion In 2025 – GSS #Peacefmnews",
+      "success": true
+    },
+    {
+      "index": 125,
+      "url": "https://www.menswearhouse.com/blog/guidelines/merino-wool-vs-cotton/?srsltid=AY6E961r09i8AHf_dHcdxAi9O5eTVNV4s2Hds0THoCpyDn1k_LR9plLC",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 9559.1,
+      "html_bytes": 414382,
+      "words": 1572,
+      "title": "Merino Wool vs. Cotton: Differences and Styling Tips",
+      "success": true
+    },
+    {
+      "index": 126,
+      "url": "https://instructables.com/How-to-bind-your-own-Hardback-Book",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2601.2,
+      "html_bytes": 58828,
+      "words": 679,
+      "warning": "needs_js",
+      "title": "How to Bind Your Own Hardback Book",
+      "success": false
+    },
+    {
+      "index": 127,
+      "url": "https://edu.rsc.org/feature/what-is-entropy/2020274.article",
+      "prior_result": "http 202",
+      "elapsed_ms": 2756.7,
+      "html_bytes": 1998,
+      "words": 27,
+      "warning": "challenge",
+      "title": "JavaScript is disabled",
+      "success": false
+    },
+    {
+      "index": 128,
+      "url": "https://www.reddit.com/r/Physics/comments/eanst/can_somebody_easily_explain_to_me_what_entropy_is/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2548.9,
+      "html_bytes": 830643,
+      "words": 61,
+      "title": "Can somebody easily explain to me what entropy is?",
+      "success": false
+    },
+    {
+      "index": 129,
+      "url": "https://merriam-webster.com/dictionary/entropy",
+      "prior_result": "http 403",
+      "elapsed_ms": 5359.3,
+      "html_bytes": 1554197,
+      "words": 658,
+      "title": "entropy",
+      "success": true
+    },
+    {
+      "index": 130,
+      "url": "https://reddit.com/r/Beekeeping/comments/1c3law2/swarm",
+      "prior_result": "needs_js",
+      "elapsed_ms": 3023.6,
+      "html_bytes": 747594,
+      "words": 490,
+      "title": "[deleted by user]",
+      "success": true
+    },
+    {
+      "index": 131,
+      "url": "https://reddit.com/r/Beekeeping/comments/158xked/swarming",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2312.3,
+      "html_bytes": 773088,
+      "words": 124,
+      "title": "Swarming",
+      "success": true
+    },
+    {
+      "index": 132,
+      "url": "https://www.beekeepingforums.com/forums/",
+      "prior_result": "http 202",
+      "elapsed_ms": 3773.6,
+      "html_bytes": 35989,
+      "words": 351,
+      "title": "HTTP 402 - Payment Required",
+      "success": true
+    },
+    {
+      "index": 133,
+      "url": "https://reddit.com/r/Beekeeping/comments/1k0iuws/why_stop_swarming",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2280.1,
+      "html_bytes": 863571,
+      "words": 150,
+      "title": "Why stop swarming?",
+      "success": true
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import http from 'node:http'
 import { hostname } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { Worker } from 'node:worker_threads'
+import { closeLightpanda } from './lightpanda.mjs'
 import { open } from './read.mjs'
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url))
@@ -110,4 +111,16 @@ async function handle(q, s) {
     if (held) busy--
   }
 }
-for (const h of HOSTS) http.createServer(handle).listen(PORT, h, () => console.log(`http://${h}:${PORT}`))
+const servers = HOSTS.map((h) => http.createServer(handle).listen(PORT, h, () => console.log(`http://${h}:${PORT}`)))
+let shuttingDown = false
+async function shutdown() {
+  if (shuttingDown) return
+  shuttingDown = true
+  const forced = setTimeout(() => process.exit(1), 5000)
+  await Promise.all(servers.map((server) => new Promise((ok) => server.close(ok))))
+  await closeLightpanda()
+  clearTimeout(forced)
+  process.exit(0)
+}
+process.once('SIGTERM', shutdown)
+process.once('SIGINT', shutdown)

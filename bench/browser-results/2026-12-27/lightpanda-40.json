@@ -1,0 +1,436 @@
+{
+  "engine": "lightpanda",
+  "input": "/tmp/browser-bench/urls-40.json",
+  "page_timeout_ms": 7000,
+  "pages": 40,
+  "successful": 21,
+  "errors": 3,
+  "median_ms": 2184.3,
+  "p95_ms": 5136.9,
+  "max_ms": 9527.9,
+  "cpu_ticks": 3950,
+  "initial_memory": {
+    "rss_kb": 15876,
+    "hwm_kb": 15876,
+    "pss_kb": 13491
+  },
+  "peak_memory": {
+    "rss_kb": 336896,
+    "hwm_kb": 338172,
+    "pss_kb": 333930
+  },
+  "final_memory": {
+    "rss_kb": 92924,
+    "hwm_kb": 338172,
+    "pss_kb": 89433
+  },
+  "results": [
+    {
+      "index": 0,
+      "url": "https://www.reddit.com/r/rust/comments/1lxoou2/how_do_you_test_if_an_async_function_is_cancel/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2763.2,
+      "html_bytes": 779860,
+      "words": 465,
+      "title": "How do you test if an async function is cancel safe?",
+      "success": true
+    },
+    {
+      "index": 1,
+      "url": "https://www.reddit.com/r/learnpython/comments/123iw6q/whats_the_advantage_of_using_asynciotaskgroup/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2754.1,
+      "html_bytes": 764266,
+      "words": 90,
+      "title": "What's the advantage of using asyncio.TaskGroup()",
+      "success": true
+    },
+    {
+      "index": 2,
+      "url": "https://www.facebook.com/fb-answers/mdn-javascript-array-methods-reference/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 1563.5,
+      "html_bytes": 551574,
+      "words": 354,
+      "title": "Facebook",
+      "success": true
+    },
+    {
+      "index": 3,
+      "url": "https://www.reddit.com/r/PostgreSQL/comments/10f5jn3/index_not_being_used_for_query/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2391.2,
+      "html_bytes": 786424,
+      "words": 189,
+      "title": "Index not being used for query",
+      "success": true
+    },
+    {
+      "index": 4,
+      "url": "https://www.reddit.com/r/COROLLA/comments/939wao/2018_corolla_questions_just_purchased_endless/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2116.1,
+      "html_bytes": 781444,
+      "words": 434,
+      "title": "2018 Corolla Questions - just purchased, endless problems",
+      "success": true
+    },
+    {
+      "index": 5,
+      "url": "https://www.reddit.com/r/hiking/comments/1hqejm6/hiking_boots_for_wide_feet/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2184.3,
+      "html_bytes": 900792,
+      "words": 53,
+      "title": "Hiking Boots for wide feet",
+      "success": false
+    },
+    {
+      "index": 6,
+      "url": "https://www.reddit.com/r/math/comments/2k8hin/the_fourier_transform_explained_in_one_sentence/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2385.4,
+      "html_bytes": 808124,
+      "words": 216,
+      "title": "The Fourier Transform, explained in one sentence (an oldie, but a goodie)",
+      "success": true
+    },
+    {
+      "index": 7,
+      "url": "https://www.reddit.com/r/AskHistorians/comments/2d29ci/what_were_the_main_causes_of_the_thirty_years_war/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2158.4,
+      "html_bytes": 764208,
+      "words": 120,
+      "title": "What were the main causes of the Thirty Years War in the 17th century, and why do historians place so much importance on the treaty of Westphalia that ended it?",
+      "success": true
+    },
+    {
+      "index": 8,
+      "url": "https://www.reddit.com/r/espresso/comments/1bu1y7v/grind_size_not_working_with_espresso_machine/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2352.8,
+      "html_bytes": 737960,
+      "words": 113,
+      "title": "Grind size not working with espresso machine",
+      "success": true
+    },
+    {
+      "index": 9,
+      "url": "https://www.reddit.com/r/explainlikeimfive/comments/1mf4nnu/eli5_why_can_the_moon_pull_the_tides_but_doesnt/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2225,
+      "html_bytes": 856807,
+      "words": 90,
+      "title": "ELI5: Why can the moon pull the tides, but doesn't majorly affect anything else?",
+      "success": true
+    },
+    {
+      "index": 10,
+      "url": "https://www.reddit.com/r/askphilosophy/comments/leyz2o/can_someone_simply_explain_what_kant_categorical/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2171.3,
+      "html_bytes": 812253,
+      "words": 47,
+      "title": "Can someone SIMPLY explain what Kant categorical imperative is?",
+      "success": false
+    },
+    {
+      "index": 11,
+      "url": "https://www.reddit.com/r/DIY/comments/1uyikts/whats_the_best_cordless_drill_to_get_in_2026/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2429.9,
+      "html_bytes": 880464,
+      "words": 90,
+      "title": "What's the best cordless drill to get in 2026?",
+      "success": true
+    },
+    {
+      "index": 12,
+      "url": "https://www.facebook.com/fb-answers/overfit-in-machine-learning/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 1972.7,
+      "html_bytes": 502282,
+      "words": 181,
+      "title": "Facebook",
+      "success": true
+    },
+    {
+      "index": 13,
+      "url": "https://www.facebook.com/Peace104.3FM/posts/ghanas-population-reaches-337-million-as-economy-hits-gh-14-trillion-in-2025-gss/1703703838462560/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 3262.1,
+      "html_bytes": 943442,
+      "words": 314,
+      "title": "Ghana’s Population Reaches 33.7 Million As Economy Hits GH¢1.4 Trillion In 2025 – GSS #Peacefmnews",
+      "success": true
+    },
+    {
+      "index": 14,
+      "url": "https://instructables.com/How-to-bind-your-own-Hardback-Book",
+      "prior_result": "needs_js",
+      "elapsed_ms": 1864.4,
+      "html_bytes": 58828,
+      "words": 679,
+      "warning": "needs_js",
+      "title": "How to Bind Your Own Hardback Book",
+      "success": false
+    },
+    {
+      "index": 15,
+      "url": "https://www.reddit.com/r/Physics/comments/eanst/can_somebody_easily_explain_to_me_what_entropy_is/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2476.1,
+      "html_bytes": 830638,
+      "words": 61,
+      "title": "Can somebody easily explain to me what entropy is?",
+      "success": false
+    },
+    {
+      "index": 16,
+      "url": "https://reddit.com/r/Beekeeping/comments/1c3law2/swarm",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2634.3,
+      "html_bytes": 747613,
+      "words": 486,
+      "title": "[deleted by user]",
+      "success": true
+    },
+    {
+      "index": 17,
+      "url": "https://reddit.com/r/Beekeeping/comments/158xked/swarming",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2003.5,
+      "html_bytes": 771288,
+      "words": 124,
+      "title": "Swarming",
+      "success": true
+    },
+    {
+      "index": 18,
+      "url": "https://reddit.com/r/Beekeeping/comments/1k0iuws/why_stop_swarming",
+      "prior_result": "needs_js",
+      "elapsed_ms": 1709.2,
+      "html_bytes": 863112,
+      "words": 150,
+      "title": "Why stop swarming?",
+      "success": true
+    },
+    {
+      "index": 19,
+      "url": "https://britannica.com/topic/Hanseatic-League",
+      "prior_result": "http 403",
+      "elapsed_ms": 4451.3,
+      "html_bytes": 1075300,
+      "words": 2884,
+      "title": "Hanseatic League",
+      "success": true
+    },
+    {
+      "index": 20,
+      "url": "https://www.worldhistory.org/image/16368/map-of-the-hanseatic-league-trade-network-c-1400/",
+      "prior_result": "http 403",
+      "elapsed_ms": 4385.9,
+      "html_bytes": 329325,
+      "words": 256,
+      "title": "Map of the Hanseatic League Trade Network, c. 1400",
+      "success": true
+    },
+    {
+      "index": 21,
+      "url": "https://dpreview.com/reviews/buying-guide-best-mirrorless-cameras",
+      "prior_result": "http 403",
+      "elapsed_ms": 5136.9,
+      "html_bytes": 4541982,
+      "words": 4330,
+      "title": "The 9 Best mirrorless cameras in 2026",
+      "success": true
+    },
+    {
+      "index": 22,
+      "url": "https://nhsinform.scot/illnesses-and-conditions/nutritional/vitamin-b12-deficiency",
+      "prior_result": "http 403",
+      "elapsed_ms": 712.4,
+      "html_bytes": 92,
+      "words": 7,
+      "success": false
+    },
+    {
+      "index": 23,
+      "url": "https://www.kbb.com/toyota/corolla/2018/common-problems/",
+      "prior_result": "http 403",
+      "elapsed_ms": 179.2,
+      "html_bytes": 340,
+      "words": 34,
+      "warning": "challenge",
+      "title": "Access Denied",
+      "success": false
+    },
+    {
+      "index": 24,
+      "url": "https://cnn.com/cnn-underscored/outdoors/best-hiking-boots",
+      "prior_result": "http 403",
+      "elapsed_ms": 9527.9,
+      "html_bytes": 13557424,
+      "words": 6030,
+      "title": "10 hikers tested 13 pairs of hiking boots over dozens of miles. These 4 are the best",
+      "success": true
+    },
+    {
+      "index": 25,
+      "url": "https://www.quora.com/What-are-some-good-earbuds-similar-to-the-Apple-ones-for-under-50",
+      "prior_result": "http 403",
+      "elapsed_ms": 1993,
+      "html_bytes": 733690,
+      "words": 845,
+      "title": "What are some good earbuds similar to the Apple ones for under $50?",
+      "success": true
+    },
+    {
+      "index": 26,
+      "url": "https://travel.state.gov/en/international-travel/travel-advisories/vietnam.html",
+      "prior_result": "http 403",
+      "elapsed_ms": 1506.5,
+      "html_bytes": 45378,
+      "words": 39,
+      "warning": "challenge",
+      "title": "travel.state.gov",
+      "success": false
+    },
+    {
+      "index": 27,
+      "url": "https://www.travelyesplease.com/travel-blog-3-days-in-kyoto-itinerary/",
+      "prior_result": "http 403",
+      "elapsed_ms": 424.7,
+      "html_bytes": 45304,
+      "words": 39,
+      "warning": "challenge",
+      "title": "www.travelyesplease.com",
+      "success": false
+    },
+    {
+      "index": 28,
+      "url": "https://muchbetteradventures.com/magazine/highest-mountains-south-america",
+      "prior_result": "http 403",
+      "elapsed_ms": 585.9,
+      "html_bytes": 45388,
+      "words": 37,
+      "warning": "challenge",
+      "title": "Just a moment...",
+      "success": false
+    },
+    {
+      "index": 29,
+      "url": "https://weather2visit.com/europe/iceland/reykjavik.htm",
+      "prior_result": "http 403",
+      "elapsed_ms": 155.7,
+      "html_bytes": 6184,
+      "words": 104,
+      "warning": "challenge",
+      "title": "Sorry, you have been blocked",
+      "success": false
+    },
+    {
+      "index": 30,
+      "url": "https://www.energy-storage.news/",
+      "prior_result": "http 403",
+      "elapsed_ms": 4633.3,
+      "html_bytes": 434287,
+      "words": 770,
+      "title": "Energy-Storage.News",
+      "success": true
+    },
+    {
+      "index": 31,
+      "url": "https://www.renewableenergyworld.com/",
+      "prior_result": "http 403",
+      "elapsed_ms": 85.8,
+      "html_bytes": 5329,
+      "words": 104,
+      "warning": "challenge",
+      "title": "Sorry, you have been blocked",
+      "success": false
+    },
+    {
+      "index": 32,
+      "url": "https://www.power-eng.com/energy-storage/",
+      "prior_result": "http 403",
+      "elapsed_ms": 174.1,
+      "html_bytes": 5307,
+      "words": 105,
+      "warning": "challenge",
+      "title": "Sorry, you have been blocked",
+      "success": false
+    },
+    {
+      "index": 33,
+      "url": "https://www.utilitydive.com/topic/storage/",
+      "prior_result": "http 403",
+      "elapsed_ms": 9114.9,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "LP.waitUntil: timeout"
+    },
+    {
+      "index": 34,
+      "url": "https://ikea.com/us/en/catalog/categories/series/28102?itm_element=Button-HPspot2",
+      "prior_result": "short",
+      "elapsed_ms": 4930.1,
+      "html_bytes": 1212686,
+      "words": 60,
+      "title": "Products",
+      "success": false
+    },
+    {
+      "index": 35,
+      "url": "https://www.youtube.com/watch?v=2324zMLFYC8",
+      "prior_result": "short",
+      "elapsed_ms": 2380.2,
+      "html_bytes": 1498475,
+      "words": 58,
+      "title": "Can I take ibuprofen and paracetamol together? - Common Health Questions | NHS",
+      "success": false
+    },
+    {
+      "index": 36,
+      "url": "https://chemistrytalk.org/electronegativity-chart-trends/",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7102.7,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 37,
+      "url": "https://sigmanomics.com/indicators/inflation-rate-yoy",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7009.7,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "error": "Page.navigate: timeout"
+    },
+    {
+      "index": 38,
+      "url": "https://warroom.armywarcollege.edu/articles/thirty-years-war/",
+      "prior_result": "http 202",
+      "elapsed_ms": 3544.2,
+      "html_bytes": 2033,
+      "words": 27,
+      "warning": "challenge",
+      "title": "JavaScript is disabled",
+      "success": false
+    },
+    {
+      "index": 39,
+      "url": "https://www.sofascore.com/football/tournament/europe/uefa-champions-league/7",
+      "prior_result": "That link is application/json, not a web page.",
+      "elapsed_ms": 36.2,
+      "html_bytes": 135,
+      "words": 5,
+      "success": false
+    }
+  ]
+}

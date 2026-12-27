@@ -1,36 +1,102 @@
 // What getPage found, as Markdown and HTML
 import { createRequire } from 'node:module'
 import { fromApi } from './api.mjs'
+import { copyCandidates } from './copies.mjs'
 import { getPage, normalise } from './fetch.mjs'
+import { renderWithLightpanda } from './lightpanda.mjs'
 import { markdown, readPdf } from './pdf.mjs'
 
 const pagemarrow = createRequire(import.meta.url)('../bindings/node')
 pagemarrow.extract('<p>warm up</p>')
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
+/** Whether the direct representation is unusable enough to justify a known public API fallback. */
+export const needsApi = (page, result, err) =>
+  !!err ||
+  page?.status !== 200 ||
+  ['challenge', 'needs_js'].includes(result?.meta.warning) ||
+  (result?.meta.words ?? Infinity) < 80
+
 /** Fetch and read a link. A site that refuses its page is asked through its open API, where it has one. */
-export async function open(url, title = true) {
+export const open = (url, title = true) => openWith(url, title)
+export async function openWith(
+  url,
+  title = true,
+  {
+    fetchPage = getPage,
+    fetchApi = fromApi,
+    fetchCopies = copyCandidates,
+    renderBrowser = renderWithLightpanda,
+    readPage = read,
+  } = {},
+) {
   let page, err
   try {
-    page = await getPage(url)
+    page = await fetchPage(url)
   } catch (e) {
     err = e
   }
-  const result = page && (await read(page, title))
-  if (err || page.status === 403 || page.status === 429 || result.meta.warning === 'challenge') {
-    const t = performance.now(),
-      r = await fromApi(page?.url || normalise(url).href).catch(() => {})
+  const result = page && (await readPage(page, title))
+  if (needsApi(page, result, err)) {
+    const original = page?.url || normalise(url).href,
+      usable = (candidate, extracted) => {
+        const text = String(extracted.markdown || '').slice(0, 100_000),
+          lead = text.slice(0, 600),
+          challenge =
+            /(?:just a moment|verify(?:ing)? you are human|please verify|access denied|sorry, you have been blocked|are you a robot|robot challenge|attention required|additional verification required|javascript is disabled|cookies must be enabled|vercel security checkpoint)/i.test(
+              lead,
+            ),
+          controls = [...text].filter((c) => {
+            const n = c.charCodeAt(0)
+            return (n < 32 && !'\n\r\t'.includes(c)) || (n >= 0x7f && n <= 0x9f) || c === '\uFFFD'
+          }).length,
+          mojibake = ['Ã', 'Â', 'â€', 'â€™', 'ï¿½', 'ðŸ'].reduce((n, broken) => n + text.split(broken).length - 1, 0)
+        return (
+          candidate.status === 200 &&
+          extracted.meta.words >= 80 &&
+          !candidate.challenge &&
+          !extracted.meta.warning &&
+          !challenge &&
+          controls <= 2 &&
+          mojibake <= 2
+        )
+      },
+      t = performance.now(),
+      r = await fetchApi(original).catch(() => {})
     if (r) {
-      const p = {
-        url: page?.url || normalise(url).href,
+      const candidate = {
+        url: original,
         status: 200,
         kind: 'html',
         html: Buffer.from(r.html),
         via: r.via,
+        ms: (page?.ms || 0) + performance.now() - t,
       }
-      p.ms = (page?.ms || 0) + performance.now() - t
-      // all of it is content
-      return { page: p, result: await read(p, title, 9) }
+      const extracted = await readPage(candidate, title, 9)
+      if (usable(candidate, extracted)) return { page: candidate, result: extracted }
+    }
+    const copiesController = new AbortController(),
+      browserController = new AbortController(),
+      archived = async () => {
+        for await (const candidate of fetchCopies(original, undefined, copiesController.signal)) {
+          const extracted = await readPage(candidate, title, 9)
+          if (usable(candidate, extracted)) return { page: candidate, result: extracted }
+        }
+        throw new Error('no usable public copy')
+      },
+      rendered = async () => {
+        const candidate = await renderBrowser(original, browserController.signal)
+        if (!candidate) throw new Error('Lightpanda is not configured')
+        const extracted = await readPage(candidate, title)
+        if (usable(candidate, extracted)) return { page: candidate, result: extracted }
+        throw new Error('Lightpanda returned no usable content')
+      }
+    try {
+      return await Promise.any([archived(), rendered()])
+    } catch {
+    } finally {
+      copiesController.abort()
+      browserController.abort()
     }
   }
   if (err) throw err
