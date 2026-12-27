@@ -11,7 +11,7 @@ npx @biomejs/biome@2.6.12 check --write .                # JavaScript
 npm ci --prefix site && node --test site/*.test.mjs
 ```
 
-CI runs the same checks, with the tests on Linux, Windows and macOS.
+CI runs the same checks, with the tests on Linux and Windows.
 
 ## A page comes out wrong
 
