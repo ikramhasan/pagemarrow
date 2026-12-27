@@ -87,7 +87,16 @@ The WCXB lead over rs-trafilatura is not statistically significant, and Scraping
 (cd bindings/node && npm run build) && npm ci --prefix site && node site/server.mjs   # http://localhost:4177
 ```
 
-The site's fetcher also reads PDFs, and falls back to the open APIs of PubMed, PMC and Stack Exchange when their pages are refused. Set `USER_AGENT` to say who runs it.
+The site's browser-free fetcher uses HTTP/2 where available, follows static documentation redirects, reads PDFs and Redis JSON docs, and falls back to the open APIs of PubMed, PMC, Stack Exchange, Terraform Registry, Crossref and OpenAlex. When a live page is still unavailable, it tries public saved copies from the Internet Archive and Arquivo.pt. Set `USER_AGENT` to say who runs it.
+
+Lightpanda is installed with the site dependencies on supported Linux and macOS x64/arm64 systems, so no separate browser setup is needed:
+
+```sh
+npm ci --prefix site
+node site/server.mjs
+```
+
+The site requires Node.js 22.23.4 or newer. The server finds the platform binary through the official `@lightpanda/browser` package, starts it lazily, keeps it warm over direct CDP, blocks private networks, caps responses and JavaScript time, and recycles a worker after 20 pages. `LIGHTPANDA_BIN` overrides the bundled binary; `LIGHTPANDA_POOL` (default `1`), `LIGHTPANDA_TIMEOUT_MS` (default `7000`), `LIGHTPANDA_RECYCLE_PAGES` and `LIGHTPANDA_IDLE_MS` tune the pool. If optional npm dependencies were omitted or the platform is unsupported, the browser fallback disables itself and the browser-free paths still work.
 
 ## More
 

@@ -1,6 +1,7 @@
 // Fetch a public web page, PDF or text: no browser, redirects followed, private networks refused at connect time.
 import dns from 'node:dns'
 import http from 'node:http'
+import http2 from 'node:http2'
 import https from 'node:https'
 import net from 'node:net'
 import zlib from 'node:zlib'
@@ -75,10 +76,42 @@ export function jar() {
   }
 }
 const within = (host, domain) => host === domain || (domain.includes('.') && host.endsWith('.' + domain))
-function once(u, signal, cookies) {
-  const h = u.hostname.replace(/^\[|\]$/g, '')
-  if (net.isIP(h) && isPrivate(h)) throw fail('That address is on a private network.')
+/** A zero-delay HTML redirect, used by static documentation hosts instead of an HTTP redirect. */
+function immediateRedirect(html, base) {
+  const s = html.subarray(0, 4096).toString('utf8')
+  const tag = /<meta\b[^>]*\bhttp-equiv\s*=\s*["']?refresh["']?[^>]*>/i.exec(s)?.[0]
+  const value = tag && (/\bcontent\s*=\s*(["'])(.*?)\1/i.exec(tag)?.[2] || /\bcontent\s*=\s*([^\s>]+)/i.exec(tag)?.[1])
+  let target = /^\s*0\s*;\s*url\s*=\s*(.+?)\s*$/i.exec(value || '')?.[1]?.replace(/&amp;/gi, '&')
+  if (!target && html.length <= 4096) {
+    const outside = s
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>|<!--[\s\S]*?-->|<[^>]*>/gi, '')
+      .trim()
+    const script = [...s.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)]
+      .map((x) => x[1])
+      .find((x) => /location\.replace\(\s*target\s*\)/.test(x))
+    if (!outside && script) target = /\bvar\s+target\s*=\s*(["'])(.*?)\1/.exec(script)?.[2]
+  }
+  if (!target) return
+  try {
+    const u = new URL(target.replace(/^["']|["']$/g, ''), base)
+    return /^https?:$/.test(u.protocol) ? u : undefined
+  } catch {
+    return
+  }
+}
+const requestHeaders = (u, cookies) => {
   const cookie = cookies.header(u)
+  return {
+    // say what we are: sites block a client that claims to be Chrome and does not behave like it
+    'user-agent': process.env.USER_AGENT || 'Mozilla/5.0 (compatible; content-fetcher/1.0)',
+    accept: 'text/html,application/xhtml+xml;q=0.9,application/pdf;q=0.8,*/*;q=0.5',
+    'accept-language': 'en-US,en;q=0.8',
+    'accept-encoding': 'gzip, deflate, br',
+    ...(cookie && { cookie }),
+  }
+}
+function h1(u, signal, headers) {
   return new Promise((ok, no) => {
     const r = (u.protocol === 'https:' ? https : http).get(
       u,
@@ -88,27 +121,62 @@ function once(u, signal, cookies) {
         maxHeaderSize: MAX_HEADERS,
         // Node gives up on each address after 250 ms, too soon for a server on another continent
         autoSelectFamilyAttemptTimeout: 3000,
-        headers: {
-          // say what we are: sites block a client that claims to be Chrome and does not behave like it
-          'user-agent': process.env.USER_AGENT || 'Mozilla/5.0 (compatible; content-fetcher/1.0)',
-          accept: 'text/html,application/xhtml+xml;q=0.9,application/pdf;q=0.8,*/*;q=0.5',
-          'accept-language': 'en-US,en;q=0.8',
-          'accept-encoding': 'gzip, deflate, br',
-          ...(cookie && { cookie }),
-        },
+        headers,
       },
       (x) => {
         clearTimeout(t)
         ok(x)
       },
     )
-    // a connection that stays silent is dropped early enough to try another
     const t = setTimeout(() => r.destroy(Object.assign(new Error('no answer'), { code: 'ETIMEDOUT' })), SILENT)
     r.on('error', (e) => {
       clearTimeout(t)
       no(e)
     })
   })
+}
+function h2(u, signal, headers) {
+  return new Promise((ok, no) => {
+    const session = http2.connect(u.origin, { lookup })
+    const r = session.request({ ':method': 'GET', ':path': u.pathname + u.search, ...headers }, { signal })
+    r.once('close', () => session.destroy())
+    const done = (f, x) => {
+      clearTimeout(t)
+      f(x)
+    }
+    const t = setTimeout(() => r.destroy(Object.assign(new Error('no answer'), { code: 'ETIMEDOUT' })), SILENT)
+    session.once('error', (e) => done(no, e))
+    r.once('error', (e) => {
+      session.destroy()
+      done(no, e)
+    })
+    r.once('response', (fields) => {
+      const headers = Object.fromEntries(Object.entries(fields).filter(([k]) => k[0] !== ':'))
+      Object.assign(r, { statusCode: fields[':status'], headers })
+      r.once('end', () => session.destroy())
+      done(ok, r)
+    })
+  })
+}
+async function once(u, signal, cookies) {
+  const h = u.hostname.replace(/^\[|\]$/g, '')
+  if (net.isIP(h) && isPrivate(h)) throw fail('That address is on a private network.')
+  const headers = requestHeaders(u, cookies)
+  if (u.protocol === 'https:')
+    try {
+      return await h2(u, signal, headers)
+    } catch (e) {
+      if (
+        ![
+          'ERR_HTTP2_ERROR',
+          'ERR_HTTP2_STREAM_ERROR',
+          'ERR_HTTP2_STREAM_CANCEL',
+          'ERR_SSL_TLSV1_ALERT_NO_APPLICATION_PROTOCOL',
+        ].includes(e.code)
+      )
+        throw e
+    }
+  return h1(u, signal, headers)
 }
 async function collect(s) {
   const parts = []
@@ -168,10 +236,38 @@ function remedy(u, e, r) {
     if (s >= 0 && s <= 5) return { wait: Math.max(s * 1000, 300) }
   }
 }
+function pause(ms, signal) {
+  if (signal?.aborted) return Promise.reject(signal.reason || new Error('aborted'))
+  return new Promise((ok, no) => {
+    const timer = setTimeout(ok, ms)
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        no(signal.reason || new Error('aborted'))
+      },
+      { once: true },
+    )
+  })
+}
 /** The page behind a link: kind is html, text (plain or Markdown) or pdf, body holds the bytes of the last two. */
-export async function getPage(url) {
+export const getPage = (url) => get(url, false)
+/** Trusted transport for known public APIs, with the same DNS, redirect and byte limits as pages. */
+export const getData = (url, signal) => get(url, true, signal)
+function linkedSignal(timeout, external) {
+  if (!external) return timeout
+  const controller = new AbortController(),
+    forward = (source) => controller.abort(source.reason)
+  for (const source of [external, timeout]) {
+    if (source.aborted) forward(source)
+    else source.addEventListener('abort', () => forward(source), { once: true })
+  }
+  return controller.signal
+}
+async function get(url, data, externalSignal) {
   const t = performance.now(),
-    signal = AbortSignal.timeout(TIMEOUT)
+    timeout = AbortSignal.timeout(TIMEOUT),
+    signal = linkedSignal(timeout, externalSignal)
   let u = normalise(url),
     renamed = false,
     tries = 0,
@@ -179,7 +275,7 @@ export async function getPage(url) {
   for (;;) {
     let r, err
     try {
-      r = await load(u, signal)
+      r = await load(u, signal, data)
     } catch (e) {
       err = e
     }
@@ -191,19 +287,19 @@ export async function getPage(url) {
       continue
     }
     if (todo?.wait && tries++ < 1 && performance.now() - t + todo.wait < TIMEOUT - 1000) {
-      await new Promise((ok) => setTimeout(ok, todo.wait))
+      await pause(todo.wait, signal)
       continue
     }
     if (r) {
       const { after, ...page } = r
-      return { ...page, ms: performance.now() - t }
+      return { ...page, ...(data && after !== undefined && { after }), ms: performance.now() - t }
     }
     if (signal.aborted) throw fail(`The site took longer than ${TIMEOUT / 1000} seconds to answer.`)
     err = (err.code === 'ENOTFOUND' && first) || err
     throw err.user ? err : fail(`Could not load the page (${err.code || err.message}).`)
   }
 }
-async function load(u, signal) {
+async function load(u, signal, data) {
   const cookies = jar()
   try {
     for (let hop = 0; hop < 12; hop++) {
@@ -216,7 +312,8 @@ async function load(u, signal) {
         continue
       }
       const type = r.headers['content-type'] || ''
-      if (type && !/html|xml|text\/(plain|(x-)?markdown)|application\/(x-)?pdf|octet-stream/i.test(type)) {
+      const supported = /html|xml|text\/(plain|(x-)?markdown)|application\/(x-)?pdf|octet-stream/i.test(type)
+      if (type && !supported && !(data && /^(?:application|text)\/(?:[\w.+-]*\+)?(?:json|x-ndjson)/i.test(type))) {
         r.destroy()
         throw fail(`That link is ${type.split(';')[0]}, not a web page.`)
       }
@@ -230,6 +327,12 @@ async function load(u, signal) {
         try {
           html = Buffer.from(new TextDecoder(cs).decode(html).replace(/charset\s*=\s*["']?[\w-]+/i, 'charset=utf-8'))
         } catch {}
+      if (data) return { ...page, kind: 'data', html: Buffer.alloc(0), body: html }
+      const next = /html|xml/i.test(type) && immediateRedirect(html, u)
+      if (next) {
+        u = next
+        continue
+      }
       // some servers call their HTML plain text
       if (/text\/(plain|(x-)?markdown)/i.test(type) && !/^\s*<(!doctype|html|\?xml)/i.test(html.subarray(0, 200)))
         return { ...page, kind: 'text', markdown: /markdown/i.test(type), html: Buffer.alloc(0), body: html }

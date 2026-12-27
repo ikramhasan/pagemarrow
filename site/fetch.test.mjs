@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import http from 'node:http'
+import http2 from 'node:http2'
 import https from 'node:https'
 import { Readable } from 'node:stream'
 import test from 'node:test'
 import zlib from 'node:zlib'
-import { getPage, isPrivate, jar, normalise } from './fetch.mjs'
+import { getData, getPage, isPrivate, jar, normalise } from './fetch.mjs'
 
 test('private addresses are recognised', () => {
   for (const ip of [
@@ -103,11 +104,92 @@ function replies(t, list) {
       })
       return r
     }
+  // These tests describe HTTP semantics independent of protocol. Make HTTPS exercise its HTTP/1.1 fallback.
+  t.mock.method(http2, 'connect', () => {
+    const session = new EventEmitter()
+    session.close = () => {}
+    session.destroy = () => {}
+    session.request = () => {
+      const stream = new EventEmitter()
+      stream.destroy = () => {}
+      setImmediate(() => stream.emit('error', Object.assign(new Error('no h2'), { code: 'ERR_HTTP2_STREAM_CANCEL' })))
+      return stream
+    }
+    return session
+  })
   t.mock.method(http, 'get', make)
   t.mock.method(https, 'get', make)
   return asked
 }
 const OK = [200, { 'content-type': 'text/html' }, '<p>fine']
+
+test('immediate HTML redirect shells are followed', async (t) => {
+  for (const [shell, target] of [
+    ['<meta http-equiv="refresh" content="0; url=/new?a=1&amp;b=2">', 'https://example.com/new?a=1&b=2'],
+    [
+      '<meta name="robots" content="noindex"><noscript><meta http-equiv="refresh" content="0; url=../guide/start.html"></noscript><script>var target = "../guide/start.html"; window.location.replace(target)</script>',
+      'https://example.com/guide/start.html',
+    ],
+    [
+      '<meta name="robots" content="noindex"><script>var target = "../script-only/start.html"; window.location.replace(target)</script>',
+      'https://example.com/script-only/start.html',
+    ],
+  ]) {
+    const asked = replies(t, [[200, { 'content-type': 'text/html' }, shell], OK])
+    assert.equal((await getPage('https://example.com/old/page.html')).html.toString(), '<p>fine')
+    assert.equal(asked[1][0], target)
+    t.mock.restoreAll()
+  }
+})
+
+test('normal pages and delayed refreshes are not followed', async (t) => {
+  const body =
+    '<article><h1>Read this page</h1><p>Useful text.</p></article><meta http-equiv="refresh" content="5; url=/later">'
+  const asked = replies(t, [[200, { 'content-type': 'text/html' }, body], OK])
+  assert.equal((await getPage('https://example.com/article')).html.toString(), body)
+  assert.equal(asked.length, 1)
+})
+
+test('script examples in real content are not treated as redirects', async (t) => {
+  const body =
+    '<article><h1>Client redirects</h1><pre>var target = "/example"; window.location.replace(target)</pre></article>'
+  const asked = replies(t, [[200, { 'content-type': 'text/html' }, body], OK])
+  assert.equal((await getPage('https://example.com/article')).html.toString(), body)
+  assert.equal(asked.length, 1)
+})
+
+test('malformed immediate redirects leave the page readable', async (t) => {
+  const body = '<meta http-equiv="refresh" content="0; url=http://[bad"><p>Still useful.</p>'
+  replies(t, [[200, { 'content-type': 'text/html' }, body]])
+  assert.equal((await getPage('https://example.com/article')).html.toString(), body)
+})
+
+test('HTTPS uses HTTP/2 and falls back when the origin only speaks HTTP/1.1', async (t) => {
+  const asked = []
+  t.mock.method(http2, 'connect', (origin, options) => {
+    const session = new EventEmitter()
+    session.close = () => {}
+    session.destroy = () => {}
+    session.request = (headers) => {
+      asked.push({ origin, options, headers })
+      const stream = Readable.from([Buffer.from('<p>over h2')])
+      setImmediate(() => stream.emit('response', { ':status': 200, 'content-type': 'text/html' }))
+      return stream
+    }
+    return session
+  })
+  t.mock.method(https, 'get', () => assert.fail('HTTP/1.1 should not be used after an HTTP/2 response'))
+  assert.equal((await getPage('https://example.com/a?b=1')).html.toString(), '<p>over h2')
+  assert.equal(asked[0].origin, 'https://example.com')
+  assert.equal(asked[0].headers[':path'], '/a?b=1')
+  assert.equal(asked[0].headers[':method'], 'GET')
+  assert.equal(typeof asked[0].options.lookup, 'function')
+
+  t.mock.restoreAll()
+  const fallback = replies(t, [OK])
+  assert.equal((await getPage('https://example.com/fallback')).html.toString(), '<p>fine')
+  assert.equal(fallback.length, 1)
+})
 
 test('passing failures are tried once more, refusals are not', async (t) => {
   for (const [first, n] of [
@@ -129,6 +211,16 @@ test('passing failures are tried once more, refusals are not', async (t) => {
   assert.equal(asked.length, 2)
 })
 
+test('aborting during retry backoff stops before another request', async (t) => {
+  const asked = replies(t, [[503, { 'retry-after': '1', 'content-type': 'application/json' }, '{}'], OK])
+  const controller = new AbortController(),
+    started = performance.now()
+  setTimeout(() => controller.abort(), 20)
+  await assert.rejects(getData('https://example.com/data', controller.signal))
+  assert.ok(performance.now() - started < 300)
+  assert.equal(asked.length, 1)
+})
+
 test('www is tried when the bare name does not work', async (t) => {
   const asked = replies(t, ['ERR_TLS_CERT_ALTNAME_INVALID', OK])
   assert.equal((await getPage('https://example.com/a?b')).url, 'https://www.example.com/a?b')
@@ -148,6 +240,24 @@ test('cookies last for one chain of redirects', async (t) => {
   assert.equal(j.header(new URL('https://b.example.com/')), 's=1')
   assert.equal(j.header(new URL('http://a.example.com/')), 'h=2')
   assert.equal(j.header(new URL('https://notexample.com/')), '')
+})
+
+test('API data uses the same size, redirect, and private-network protections', async (t) => {
+  let asked = replies(t, [[200, { 'content-type': 'application/json' }, '{"ok":true}']])
+  const data = await getData('https://api.example.com/value')
+  assert.equal(data.body.toString(), '{"ok":true}')
+  assert.equal(data.status, 200)
+  assert.equal(asked.length, 1)
+
+  t.mock.restoreAll()
+  asked = replies(t, [[200, { 'content-type': 'text/x-ndjson' }, '{"one":1}\n{"two":2}\n']])
+  assert.match((await getData('https://api.example.com/records')).body.toString(), /"two":2/)
+  assert.equal(asked.length, 1)
+
+  t.mock.restoreAll()
+  asked = replies(t, [[302, { location: 'http://127.0.0.1/secret' }]])
+  await assert.rejects(getData('https://api.example.com/redirect'), /private network/)
+  assert.equal(asked.length, 1)
 })
 
 test('PDF and text files are told apart from pages', async (t) => {

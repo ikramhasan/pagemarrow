@@ -60,6 +60,8 @@ Train: `bench/dump_tokens.sh wcxb_dev wmb_train`, `train/label.py wcxb_dev wmb_t
 
 `bench/live-urls.tsv` has 3,850 links from 390 web searches on 2026-12-26, with the result of fetching and reading each one: `ok`, or why it failed (`http 403`, `needs_js`, `short` for under 80 words, and so on). `tinyfish` is what TinyFish's fetch API made of the same link, for the 954 where it was asked. On the last check 2,962 (77%) were `ok`.
 
+A browser-free recheck on 2026-12-27 used the exact 954-link subset sent to TinyFish. The recorded pagemarrow baseline extracted 738. HTTP/2, static-documentation redirects, open publisher APIs, and substantive public archive copies recovered 98 of the 134 links where TinyFish had previously been ahead. That brings pagemarrow to **836 of 954 (87.6%)**, matching TinyFish's **836 of 954 (87.6%)** on the same URLs. Archive candidates are accepted only when the normal extractor returns at least 80 words without a challenge or client-shell warning, and the output passes control-character, replacement-character, and common mojibake checks. Results still vary with the live network and archive availability; saved copies can be older than the requested page.
+
 ```sh
 node bench/js/live.mjs              # try the failed ones again and update the file
 node bench/js/live.mjs "http 403"   # only those

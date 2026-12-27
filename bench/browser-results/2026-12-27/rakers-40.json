@@ -1,0 +1,657 @@
+{
+  "engine": "rakers",
+  "input": "/tmp/browser-bench/urls-40.json",
+  "page_timeout_ms": 7000,
+  "pages": 40,
+  "successful": 1,
+  "errors": 25,
+  "median_ms": 90,
+  "p95_ms": 4308.8,
+  "max_ms": 4308.8,
+  "peak_memory": {
+    "rss_kb": 71760,
+    "pss_kb": 71752
+  },
+  "results": [
+    {
+      "index": 0,
+      "url": "https://www.reddit.com/r/rust/comments/1lxoou2/how_do_you_test_if_an_async_function_is_cancel/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 7005.5,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "error": "hard timeout",
+      "peak_memory": {
+        "rss_kb": 3432,
+        "pss_kb": 3424
+      }
+    },
+    {
+      "index": 1,
+      "url": "https://www.reddit.com/r/learnpython/comments/123iw6q/whats_the_advantage_of_using_asynciotaskgroup/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 45.8,
+      "html_bytes": 7944,
+      "words": 0,
+      "title": "Reddit",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 3956,
+        "pss_kb": 3948
+      }
+    },
+    {
+      "index": 2,
+      "url": "https://www.facebook.com/fb-answers/mdn-javascript-array-methods-reference/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 4308.8,
+      "html_bytes": 81832,
+      "words": 0,
+      "title": "Facebook",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 54260,
+        "pss_kb": 54252
+      }
+    },
+    {
+      "index": 3,
+      "url": "https://www.reddit.com/r/PostgreSQL/comments/10f5jn3/index_not_being_used_for_query/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 40.7,
+      "html_bytes": 7928,
+      "words": 0,
+      "title": "Reddit",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 3908,
+        "pss_kb": 3900
+      }
+    },
+    {
+      "index": 4,
+      "url": "https://www.reddit.com/r/COROLLA/comments/939wao/2018_corolla_questions_just_purchased_endless/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 7001.9,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "error": "hard timeout",
+      "peak_memory": {
+        "rss_kb": 3700,
+        "pss_kb": 3692
+      }
+    },
+    {
+      "index": 5,
+      "url": "https://www.reddit.com/r/hiking/comments/1hqejm6/hiking_boots_for_wide_feet/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 39.1,
+      "html_bytes": 7920,
+      "words": 0,
+      "title": "Reddit",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 3908,
+        "pss_kb": 3900
+      }
+    },
+    {
+      "index": 6,
+      "url": "https://www.reddit.com/r/math/comments/2k8hin/the_fourier_transform_explained_in_one_sentence/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 7017.5,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "error": "hard timeout",
+      "peak_memory": {
+        "rss_kb": 3700,
+        "pss_kb": 3692
+      }
+    },
+    {
+      "index": 7,
+      "url": "https://www.reddit.com/r/AskHistorians/comments/2d29ci/what_were_the_main_causes_of_the_thirty_years_war/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 7001.2,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "error": "hard timeout",
+      "peak_memory": {
+        "rss_kb": 3696,
+        "pss_kb": 3688
+      }
+    },
+    {
+      "index": 8,
+      "url": "https://www.reddit.com/r/espresso/comments/1bu1y7v/grind_size_not_working_with_espresso_machine/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 7001.7,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "error": "hard timeout",
+      "peak_memory": {
+        "rss_kb": 3700,
+        "pss_kb": 3692
+      }
+    },
+    {
+      "index": 9,
+      "url": "https://www.reddit.com/r/explainlikeimfive/comments/1mf4nnu/eli5_why_can_the_moon_pull_the_tides_but_doesnt/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 36.3,
+      "html_bytes": 7952,
+      "words": 0,
+      "title": "Reddit",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 5448,
+        "pss_kb": 5444
+      }
+    },
+    {
+      "index": 10,
+      "url": "https://www.reddit.com/r/askphilosophy/comments/leyz2o/can_someone_simply_explain_what_kant_categorical/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 37,
+      "html_bytes": 7948,
+      "words": 0,
+      "title": "Reddit",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 5336,
+        "pss_kb": 5328
+      }
+    },
+    {
+      "index": 11,
+      "url": "https://www.reddit.com/r/DIY/comments/1uyikts/whats_the_best_cordless_drill_to_get_in_2026/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 7001.4,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "error": "hard timeout",
+      "peak_memory": {
+        "rss_kb": 3700,
+        "pss_kb": 3692
+      }
+    },
+    {
+      "index": 12,
+      "url": "https://www.facebook.com/fb-answers/overfit-in-machine-learning/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 1560,
+      "html_bytes": 81832,
+      "words": 0,
+      "title": "Facebook",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 54316,
+        "pss_kb": 54312
+      }
+    },
+    {
+      "index": 13,
+      "url": "https://www.facebook.com/Peace104.3FM/posts/ghanas-population-reaches-337-million-as-economy-hits-gh-14-trillion-in-2025-gss/1703703838462560/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 2678.8,
+      "html_bytes": 85154,
+      "words": 15,
+      "title": "Ghana’s Population Reaches 33.7 Million As Economy Hits GH¢1.4 Trillion In 2025 – GSS #Peacefmnews",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 71760,
+        "pss_kb": 71752
+      }
+    },
+    {
+      "index": 14,
+      "url": "https://instructables.com/How-to-bind-your-own-Hardback-Book",
+      "prior_result": "needs_js",
+      "elapsed_ms": 1831.8,
+      "html_bytes": 4133,
+      "words": 55,
+      "title": "How to Bind Your Own Hardback Book",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 9448,
+        "pss_kb": 9440
+      }
+    },
+    {
+      "index": 15,
+      "url": "https://www.reddit.com/r/Physics/comments/eanst/can_somebody_easily_explain_to_me_what_entropy_is/",
+      "prior_result": "needs_js",
+      "elapsed_ms": 37.3,
+      "html_bytes": 7942,
+      "words": 0,
+      "title": "Reddit",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 3920,
+        "pss_kb": 3912
+      }
+    },
+    {
+      "index": 16,
+      "url": "https://reddit.com/r/Beekeeping/comments/1c3law2/swarm",
+      "prior_result": "needs_js",
+      "elapsed_ms": 90,
+      "html_bytes": 7903,
+      "words": 0,
+      "title": "Reddit",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 3932,
+        "pss_kb": 3924
+      }
+    },
+    {
+      "index": 17,
+      "url": "https://reddit.com/r/Beekeeping/comments/158xked/swarming",
+      "prior_result": "needs_js",
+      "elapsed_ms": 86.8,
+      "html_bytes": 7906,
+      "words": 0,
+      "title": "Reddit",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 5364,
+        "pss_kb": 5364
+      }
+    },
+    {
+      "index": 18,
+      "url": "https://reddit.com/r/Beekeeping/comments/1k0iuws/why_stop_swarming",
+      "prior_result": "needs_js",
+      "elapsed_ms": 7001.7,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "error": "hard timeout",
+      "peak_memory": {
+        "rss_kb": 3916,
+        "pss_kb": 3908
+      }
+    },
+    {
+      "index": 19,
+      "url": "https://britannica.com/topic/Hanseatic-League",
+      "prior_result": "http 403",
+      "elapsed_ms": 959.5,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://www.britannica.com/topic/Hanseatic-League: status code 403 (redirected from https://britannica.com/topic/Hanseatic-League)\n",
+      "peak_memory": {
+        "rss_kb": 3992,
+        "pss_kb": 3984
+      }
+    },
+    {
+      "index": 20,
+      "url": "https://www.worldhistory.org/image/16368/map-of-the-hanseatic-league-trade-network-c-1400/",
+      "prior_result": "http 403",
+      "elapsed_ms": 19.6,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://www.worldhistory.org/image/16368/map-of-the-hanseatic-league-trade-network-c-1400/: status code 403\n",
+      "peak_memory": {
+        "rss_kb": 3912,
+        "pss_kb": 3976
+      }
+    },
+    {
+      "index": 21,
+      "url": "https://dpreview.com/reviews/buying-guide-best-mirrorless-cameras",
+      "prior_result": "http 403",
+      "elapsed_ms": 37.3,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://www.dpreview.com/reviews/buying-guide-best-mirrorless-cameras: status code 403 (redirected from https://dpreview.com/reviews/buying-guide-best-mirrorless-cameras)\n",
+      "peak_memory": {
+        "rss_kb": 4012,
+        "pss_kb": 4004
+      }
+    },
+    {
+      "index": 22,
+      "url": "https://nhsinform.scot/illnesses-and-conditions/nutritional/vitamin-b12-deficiency",
+      "prior_result": "http 403",
+      "elapsed_ms": 627.9,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://nhsinform.scot/illnesses-and-conditions/nutritional/vitamin-b12-deficiency: status code 403\n",
+      "peak_memory": {
+        "rss_kb": 4004,
+        "pss_kb": 3996
+      }
+    },
+    {
+      "index": 23,
+      "url": "https://www.kbb.com/toyota/corolla/2018/common-problems/",
+      "prior_result": "http 403",
+      "elapsed_ms": 540.6,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://www.kbb.com/toyota/corolla/2018/common-problems/: status code 403\n",
+      "peak_memory": {
+        "rss_kb": 4016,
+        "pss_kb": 4008
+      }
+    },
+    {
+      "index": 24,
+      "url": "https://cnn.com/cnn-underscored/outdoors/best-hiking-boots",
+      "prior_result": "http 403",
+      "elapsed_ms": 300.3,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://cnn.com/cnn-underscored/outdoors/best-hiking-boots: status code 403\n",
+      "peak_memory": {
+        "rss_kb": 3948,
+        "pss_kb": 3940
+      }
+    },
+    {
+      "index": 25,
+      "url": "https://www.quora.com/What-are-some-good-earbuds-similar-to-the-Apple-ones-for-under-50",
+      "prior_result": "http 403",
+      "elapsed_ms": 24.2,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://www.quora.com/What-are-some-good-earbuds-similar-to-the-Apple-ones-for-under-50: status code 403\n",
+      "peak_memory": {
+        "rss_kb": 3948,
+        "pss_kb": 3940
+      }
+    },
+    {
+      "index": 26,
+      "url": "https://travel.state.gov/en/international-travel/travel-advisories/vietnam.html",
+      "prior_result": "http 403",
+      "elapsed_ms": 456.2,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://travel.state.gov/en/international-travel/travel-advisories/vietnam.html: status code 403\n",
+      "peak_memory": {
+        "rss_kb": 3940,
+        "pss_kb": 3932
+      }
+    },
+    {
+      "index": 27,
+      "url": "https://www.travelyesplease.com/travel-blog-3-days-in-kyoto-itinerary/",
+      "prior_result": "http 403",
+      "elapsed_ms": 22.9,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://www.travelyesplease.com/travel-blog-3-days-in-kyoto-itinerary/: status code 403\n",
+      "peak_memory": {
+        "rss_kb": 3996,
+        "pss_kb": 3988
+      }
+    },
+    {
+      "index": 28,
+      "url": "https://muchbetteradventures.com/magazine/highest-mountains-south-america",
+      "prior_result": "http 403",
+      "elapsed_ms": 27.1,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://muchbetteradventures.com/magazine/highest-mountains-south-america: status code 403\n",
+      "peak_memory": {
+        "rss_kb": 3944,
+        "pss_kb": 3936
+      }
+    },
+    {
+      "index": 29,
+      "url": "https://weather2visit.com/europe/iceland/reykjavik.htm",
+      "prior_result": "http 403",
+      "elapsed_ms": 40.3,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://www.weather2visit.com/europe/iceland/reykjavik.htm: status code 403 (redirected from https://weather2visit.com/europe/iceland/reykjavik.htm)\n",
+      "peak_memory": {
+        "rss_kb": 4004,
+        "pss_kb": 3996
+      }
+    },
+    {
+      "index": 30,
+      "url": "https://www.energy-storage.news/",
+      "prior_result": "http 403",
+      "elapsed_ms": 30.6,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://www.energy-storage.news/: status code 403\n",
+      "peak_memory": {
+        "rss_kb": 4000,
+        "pss_kb": 3992
+      }
+    },
+    {
+      "index": 31,
+      "url": "https://www.renewableenergyworld.com/",
+      "prior_result": "http 403",
+      "elapsed_ms": 25.9,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://www.renewableenergyworld.com/: status code 403\n",
+      "peak_memory": {
+        "rss_kb": 3944,
+        "pss_kb": 3936
+      }
+    },
+    {
+      "index": 32,
+      "url": "https://www.power-eng.com/energy-storage/",
+      "prior_result": "http 403",
+      "elapsed_ms": 25.8,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://www.power-eng.com/energy-storage/: status code 403\n",
+      "peak_memory": {
+        "rss_kb": 3944,
+        "pss_kb": 3936
+      }
+    },
+    {
+      "index": 33,
+      "url": "https://www.utilitydive.com/topic/storage/",
+      "prior_result": "http 403",
+      "elapsed_ms": 260.3,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": 1,
+      "signal": null,
+      "error": "Error: https://www.utilitydive.com/topic/storage/: status code 403\n",
+      "peak_memory": {
+        "rss_kb": 3992,
+        "pss_kb": 3984
+      }
+    },
+    {
+      "index": 34,
+      "url": "https://ikea.com/us/en/catalog/categories/series/28102?itm_element=Button-HPspot2",
+      "prior_result": "short",
+      "elapsed_ms": 3598.3,
+      "html_bytes": 113515,
+      "words": 60,
+      "title": "Products",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 22464,
+        "pss_kb": 22432
+      }
+    },
+    {
+      "index": 35,
+      "url": "https://www.youtube.com/watch?v=2324zMLFYC8",
+      "prior_result": "short",
+      "elapsed_ms": 3947.2,
+      "html_bytes": 29868,
+      "words": 27,
+      "title": "Can I take ibuprofen and paracetamol together? - Common Health Questions",
+      "success": false,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 67172,
+        "pss_kb": 67164
+      }
+    },
+    {
+      "index": 36,
+      "url": "https://chemistrytalk.org/electronegativity-chart-trends/",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7001.5,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "error": "hard timeout",
+      "peak_memory": {
+        "rss_kb": 3016,
+        "pss_kb": 3008
+      }
+    },
+    {
+      "index": 37,
+      "url": "https://sigmanomics.com/indicators/inflation-rate-yoy",
+      "prior_result": "Could not load the page (ETIMEDOUT).",
+      "elapsed_ms": 7002,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "error": "hard timeout",
+      "peak_memory": {
+        "rss_kb": 3020,
+        "pss_kb": 3012
+      }
+    },
+    {
+      "index": 38,
+      "url": "https://warroom.armywarcollege.edu/articles/thirty-years-war/",
+      "prior_result": "http 202",
+      "elapsed_ms": 7001.5,
+      "html_bytes": 0,
+      "words": 0,
+      "success": false,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "error": "hard timeout",
+      "peak_memory": {
+        "rss_kb": 6876,
+        "pss_kb": 6868
+      }
+    },
+    {
+      "index": 39,
+      "url": "https://www.sofascore.com/football/tournament/europe/uefa-champions-league/7",
+      "prior_result": "That link is application/json, not a web page.",
+      "elapsed_ms": 3165.7,
+      "html_bytes": 303142,
+      "words": 717,
+      "title": "UEFA Champions League standings, fixtures, results and stats",
+      "success": true,
+      "exit_code": 0,
+      "signal": null,
+      "peak_memory": {
+        "rss_kb": 43732,
+        "pss_kb": 43724
+      }
+    }
+  ]
+}
