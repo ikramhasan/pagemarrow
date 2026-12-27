@@ -122,3 +122,22 @@ test('open rethrows the original network error when no adapter applies', async (
     (error) => error === original,
   )
 })
+
+test('a saved copy of an error page is not a usable copy', async () => {
+  const words = 'menu '.repeat(100)
+  const direct = { status: 404, url: 'https://example.com/gone', kind: 'html', html: Buffer.from('') }
+  const copy = (markdown) => ({ status: 200, url: direct.url, via: 'archive', markdown })
+  const { page } = await openWith(direct.url, true, {
+    fetchPage: async () => direct,
+    fetchApi: async () => {},
+    renderBrowser: async () => {},
+    fetchCopies: async function* () {
+      yield copy(
+        `${'[A guide in the menu](https://example.com/guide)\n\n'.repeat(60)}\n\n### Page not found\n\n${words}`,
+      )
+      yield copy(`# The page\n\n${words}`)
+    },
+    readPage: async (p) => ({ markdown: p.markdown || '', meta: { words: p.markdown ? 100 : 0 } }),
+  })
+  assert.equal(page.markdown.startsWith('# The page'), true)
+})

@@ -33,6 +33,8 @@ test('private links are refused before connecting', async () => {
 test('links are normalised', () => {
   assert.equal(normalise('example.com/a').href, 'https://example.com/a')
   assert.equal(normalise('https:/example.com').href, 'https://example.com/')
+  assert.equal(normalise('https://example.com/a%C2%A0').href, 'https://example.com/a')
+  assert.equal(normalise('https://example.com/a%20b/%20?q=1%20').href, 'https://example.com/a%20b/?q=1%20')
   assert.throws(() => normalise('localhost'), /public link/)
   assert.throws(() => normalise('not a link'))
 })
@@ -189,6 +191,43 @@ test('HTTPS uses HTTP/2 and falls back when the origin only speaks HTTP/1.1', as
   const fallback = replies(t, [OK])
   assert.equal((await getPage('https://example.com/fallback')).html.toString(), '<p>fine')
   assert.equal(fallback.length, 1)
+})
+
+test('a server that hangs up on HTTP/2 is asked over HTTP/1.1', async (t) => {
+  const asked = replies(t, [OK])
+  let sessions = 0
+  http2.connect.mock.mockImplementation(() => {
+    sessions++
+    const stream = Object.assign(new EventEmitter(), { destroy() {} })
+    setImmediate(() => stream.emit('error', Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })))
+    return Object.assign(new EventEmitter(), { close() {}, destroy() {}, request: () => stream })
+  })
+  assert.equal((await getPage('https://example.com/')).html.toString(), '<p>fine')
+  assert.deepEqual([sessions, asked.length], [1, 1])
+})
+
+test('a server that closes HTTP/2 without a word is asked over HTTP/1.1', { timeout: 2000 }, async (t) => {
+  const asked = replies(t, [OK])
+  http2.connect.mock.mockImplementation(() => {
+    const stream = Object.assign(new EventEmitter(), { destroy() {} })
+    setImmediate(() => stream.emit('close'))
+    return Object.assign(new EventEmitter(), { close() {}, destroy() {}, request: () => stream })
+  })
+  assert.equal((await getPage('https://example.com/')).html.toString(), '<p>fine')
+  assert.equal(asked.length, 1)
+})
+
+test('a page that redirects to itself over HTTP/2 is asked over HTTP/1.1', async (t) => {
+  const asked = replies(t, [OK])
+  let sessions = 0
+  http2.connect.mock.mockImplementation(() => {
+    sessions++
+    const stream = Readable.from([])
+    setImmediate(() => stream.emit('response', { ':status': 301, location: 'https://example.com/a/' }))
+    return Object.assign(new EventEmitter(), { close() {}, destroy() {}, request: () => stream })
+  })
+  assert.equal((await getPage('https://example.com/a')).html.toString(), '<p>fine')
+  assert.deepEqual([sessions, asked.length], [2, 1])
 })
 
 test('passing failures are tried once more, refusals are not', async (t) => {

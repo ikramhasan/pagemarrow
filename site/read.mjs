@@ -41,9 +41,12 @@ export async function openWith(
     const original = page?.url || normalise(url).href,
       usable = (candidate, extracted) => {
         const text = String(extracted.markdown || '').slice(0, 100_000),
-          lead = text.slice(0, 600),
+          lead = text
+            .replace(/!?\[[^\]]*\]\([^)]*\)/g, '') // a menu would push the message out of it
+            .replace(/\s+/g, ' ')
+            .slice(0, 600),
           challenge =
-            /(?:just a moment|verify(?:ing)? you are human|please verify|access denied|sorry, you have been blocked|are you a robot|robot challenge|attention required|additional verification required|javascript is disabled|cookies must be enabled|vercel security checkpoint)/i.test(
+            /(?:just a moment|verify(?:ing)? you are human|please verify|access denied|sorry, you have been blocked|are you a robot|robot challenge|attention required|additional verification required|javascript is disabled|cookies must be enabled|vercel security checkpoint|page (?:was )?not found)/i.test(
               lead,
             ),
           controls = [...text].filter((c) => {
