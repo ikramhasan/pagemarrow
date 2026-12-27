@@ -7,7 +7,7 @@
 5. `extract.rs` first blends each block with its siblings on the same element path, so lists are kept or dropped as a whole, then keeps the set of blocks with the highest expected F1, so there is no fixed threshold.
 6. `render.rs` writes the output from the original DOM.
 
-Afterwards code, table cells and headings inside kept text are filled in, and footnotes follow their references.
+Afterwards code, table cells and headings inside kept text are filled in, footnotes follow their references, and a second copy of the same text is dropped.
 
 The 257 KB model is embedded. Training data: WCXB dev (CC-BY-4.0, Murrough Foley) and WebMainBench (Apache-2.0).
 

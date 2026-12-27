@@ -58,9 +58,25 @@ Train: `bench/dump_tokens.sh wcxb_dev wmb_train`, `train/label.py wcxb_dev wmb_t
 
 ## Live links
 
-`bench/live-urls.tsv` has 3,850 links from 390 web searches on 2026-12-26, with the result of fetching and reading each one: `ok`, or why it failed (`http 403`, `needs_js`, `short` for under 80 words, and so on). `tinyfish` is what TinyFish's fetch API made of the same link, for the 954 where it was asked. On the last check 2,962 (77%) were `ok`.
+`bench/live-urls.tsv` has 6,400 links from 390 web searches on 2026-12-26 and 128 on 2026-12-27, with the result of fetching and reading each one: `ok`, or why it failed (`http 403`, `needs_js`, `short` for under 80 words, and so on). `tinyfish` is what TinyFish's fetch API made of the same link, for the 954 where it was asked. On the last check 5,064 (79%) were `ok`.
 
 A browser-free recheck on 2026-12-27 used the exact 954-link subset sent to TinyFish. The recorded pagemarrow baseline extracted 738. HTTP/2, static-documentation redirects, open publisher APIs, and substantive public archive copies recovered 98 of the 134 links where TinyFish had previously been ahead. That brings pagemarrow to **836 of 954 (87.6%)**, matching TinyFish's **836 of 954 (87.6%)** on the same URLs. Archive candidates are accepted only when the normal extractor returns at least 80 words without a challenge or client-shell warning, and the output passes control-character, replacement-character, and common mojibake checks. Results still vary with the live network and archive availability; saved copies can be older than the requested page.
+
+### Against Tavily
+
+On 2026-12-27 the same 1,220 links went to Tavily's extract API (`advanced`) and to this build, from a cloud server: 720 new links from 128 searches, and 500 drawn at random from the 954 TinyFish links. Usable means at least 80 words and no bot check.
+
+| | links | pagemarrow, live page | with archive copies | Tavily | TinyFish (2026-12-26) |
+|---|---|---|---|---|---|
+| New links | 720 | 586 (81%) | 644 (89%) | 669 (93%) | |
+| TinyFish links | 500 | 404 (81%) | 460 (92%) | 454 (91%) | 453 (91%) |
+| All | 1,220 | 990 (81%) | 1,104 (90%) | 1,123 (92%) | |
+
+- Tavily had 165 links that we could not read live: 122 sites refused us, 18 pages no longer exist and came from its cache, 13 were network errors, 6 need JavaScript and 6 were short. We had 32 that it did not.
+- Both columns are a little generous. Some archive copies are years old, which matters for a news site's front page, and some of Tavily's texts are stubs, such as 201 words of a 6,600-word guide.
+- Archive lookups are slow: half of the successful ones took over 10 s in this run, which asked for several at a time.
+- Tavily returns menus, comments, related links and cookie notices with the text. On 32 pages opened in a browser, what we left out of the main area was nearly all of that kind.
+- `tavily` in `live-urls.tsv` is empty where it was not asked. For the links added that day, `result` is the live page only, without archive copies.
 
 ```sh
 node bench/js/live.mjs              # try the failed ones again and update the file

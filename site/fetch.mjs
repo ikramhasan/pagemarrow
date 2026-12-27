@@ -50,6 +50,8 @@ export function normalise(s) {
   } catch {
     throw fail('That does not look like a link.')
   }
+  // spaces copied along with a link end up in its path
+  u.pathname = u.pathname.replace(/(?:%C2%A0|%20)+$/i, '')
   if (!u.hostname.includes('.') && !u.hostname.startsWith('[')) throw fail('That does not look like a public link.')
   return u
 }
@@ -139,11 +141,15 @@ function h2(u, signal, headers) {
   return new Promise((ok, no) => {
     const session = http2.connect(u.origin, { lookup })
     const r = session.request({ ':method': 'GET', ':path': u.pathname + u.search, ...headers }, { signal })
-    r.once('close', () => session.destroy())
     const done = (f, x) => {
       clearTimeout(t)
       f(x)
     }
+    r.once('close', () => {
+      session.destroy()
+      // without a response or an error when the server speaks only HTTP/1.1; does nothing after either
+      done(no, Object.assign(new Error('closed without an answer'), { code: 'ERR_HTTP2_STREAM_CANCEL' }))
+    })
     const t = setTimeout(() => r.destroy(Object.assign(new Error('no answer'), { code: 'ETIMEDOUT' })), SILENT)
     session.once('error', (e) => done(no, e))
     r.once('error', (e) => {
@@ -158,11 +164,11 @@ function h2(u, signal, headers) {
     })
   })
 }
-async function once(u, signal, cookies) {
+async function once(u, signal, cookies, old) {
   const h = u.hostname.replace(/^\[|\]$/g, '')
   if (net.isIP(h) && isPrivate(h)) throw fail('That address is on a private network.')
   const headers = requestHeaders(u, cookies)
-  if (u.protocol === 'https:')
+  if (u.protocol === 'https:' && !old)
     try {
       return await h2(u, signal, headers)
     } catch (e) {
@@ -172,6 +178,7 @@ async function once(u, signal, cookies) {
           'ERR_HTTP2_STREAM_ERROR',
           'ERR_HTTP2_STREAM_CANCEL',
           'ERR_SSL_TLSV1_ALERT_NO_APPLICATION_PROTOCOL',
+          'ECONNRESET', // some servers agree to HTTP/2 and then hang up
         ].includes(e.code)
       )
         throw e
@@ -301,13 +308,17 @@ async function get(url, data, externalSignal) {
 }
 async function load(u, signal, data) {
   const cookies = jar()
+  let old = false // HTTP/1.1 only
   try {
     for (let hop = 0; hop < 12; hop++) {
-      const r = await once(u, signal, cookies)
+      const r = await once(u, signal, cookies, old)
       cookies.store(u, r.headers['set-cookie'])
       if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
         r.destroy()
-        u = new URL(r.headers.location, u)
+        const next = new URL(r.headers.location, u)
+        // HTTP/2 has no Host header, and sites that miss it redirect a page to itself for ever
+        old ||= next.href === u.href
+        u = next
         if (!/^https?:$/.test(u.protocol)) throw fail('Redirected to something that is not a web page.')
         continue
       }

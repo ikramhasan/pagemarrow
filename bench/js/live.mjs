@@ -10,13 +10,13 @@ const FILE = new URL('../live-urls.tsv', import.meta.url),
   part = args.find((x) => !x.startsWith('--')) || ''
 const [head, ...rows] = readFileSync(FILE, 'utf8').trimEnd().split('\n')
 const links = rows.map((r) => {
-  const [url, result, words, checked, tinyfish, query] = r.split('\t')
-  return { url, result, words, checked, tinyfish, query }
+  const [url, result, words, checked, tinyfish, tavily, query] = r.split('\t')
+  return { url, result, words, checked, tinyfish, tavily, query }
 })
 const save = () =>
   writeFileSync(
     FILE,
-    `${[head, ...links.map((l) => [l.url, l.result, l.words, l.checked, l.tinyfish, l.query].join('\t'))].join('\n')}\n`,
+    `${[head, ...links.map((l) => [l.url, l.result, l.words, l.checked, l.tinyfish, l.tavily, l.query].join('\t'))].join('\n')}\n`,
   )
 async function check(l) {
   l.words = l.got = ''
