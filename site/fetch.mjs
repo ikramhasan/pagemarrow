@@ -41,6 +41,13 @@ const lookup = (host, o, cb) =>
     if (!ok.length) return cb(fail('That address is on a private network.'))
     o.all ? cb(null, ok) : cb(null, ok[0].address, ok[0].family)
   })
+/** Refuses a link whose host is, or resolves to, a private address. */
+export async function assertPublic(u) {
+  const h = u.hostname.replace(/^\[|\]$/g, '')
+  if (net.isIP(h)) {
+    if (isPrivate(h)) throw fail('That address is on a private network.')
+  } else await new Promise((ok, no) => lookup(h, { all: true }, (e) => (e ? no(e) : ok())))
+}
 export function normalise(s) {
   s = (s || '').trim()
   if (!/^https?:\/\//i.test(s)) s = 'https://' + s.replace(/^https?:\/*/i, '')

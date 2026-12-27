@@ -1,14 +1,16 @@
-// Test site: paste a link, see the extracted content. node site/server.mjs (PORT, HOST=comma separated addresses, NAMES=extra host names to answer to)
+// Test site: paste a link, see the extracted content. node site/server.mjs (PORT, HOST=comma separated addresses, NAMES=extra host names to answer to, TINYFISH_API_KEY and TAVILY_API_KEY=to compare with them), also read from site/.env
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import http from 'node:http'
 import { hostname } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { Worker } from 'node:worker_threads'
+import { available, comparer } from './compare.mjs'
 import { closeLightpanda } from './lightpanda.mjs'
 import { open } from './read.mjs'
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url))
+if (existsSync(at('.env'))) process.loadEnvFile(at('.env')) // what is already set wins
 const PORT = +(process.env.PORT || 4177),
   HOSTS = (process.env.HOST || '127.0.0.1').split(',')
 const hasDefuddle = existsSync(at('../bench/js/node_modules/defuddle'))
@@ -45,7 +47,9 @@ const names = new Set([
   ...HOSTS,
   ...(process.env.NAMES || '').split(',').filter(Boolean),
 ])
-let busy = 0
+const compare = comparer()
+let busy = 0,
+  asking = 0
 const LIMIT = 6 // pages in progress at once
 const known = (h) => {
   h = (h || '').replace(/:\d+$/, '').toLowerCase()
@@ -66,7 +70,9 @@ async function handle(q, s) {
   if (!known(q.headers.host)) return send(403, 'text/plain', 'Unknown host name')
   if (q.method !== 'GET') return send(405, 'text/plain', 'GET only')
   const u = new URL(q.url.startsWith('/') ? 'http://x' + q.url : 'http://x/'),
-    api = u.pathname === '/api/extract'
+    comparing = u.pathname === '/api/compare',
+    api = comparing || u.pathname === '/api/extract'
+  if (u.pathname === '/api/services') return send(200, 'application/json', JSON.stringify(available()))
   let held = false
   const enter = () => {
     if (busy >= LIMIT)
@@ -79,14 +85,30 @@ async function handle(q, s) {
       const [f, t] = FILES[u.pathname]
       return send(200, t, await readFile(at('./public/' + f)))
     }
+    if (comparing) {
+      // Another website can make a browser send a plain GET here, but not this header. It would spend our quota.
+      if (!q.headers['x-pagemarrow']) return send(403, 'application/json', JSON.stringify({ error: 'Not from here.' }))
+      if (asking >= LIMIT)
+        throw Object.assign(new Error('Too many comparisons at once. Try again in a few seconds.'), { user: true })
+      asking++
+      try {
+        const r = await compare(u.searchParams.get('with'), u.searchParams.get('url'))
+        return send(200, 'application/json', JSON.stringify(r))
+      } finally {
+        asking--
+      }
+    }
     if (api) {
       enter()
-      const { page: p, result } = await open(u.searchParams.get('url'), u.searchParams.get('title') !== '0'),
+      const t = performance.now(),
+        { page: p, result } = await open(u.searchParams.get('url'), u.searchParams.get('title') !== '0'),
+        totalMs = performance.now() - t,
         r = {
           url: p.url,
           status: p.status,
           bytes: (p.body || p.html).length,
           fetchMs: p.ms,
+          totalMs,
           via: p.via,
           pagemarrow: result,
         }
