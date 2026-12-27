@@ -505,3 +505,247 @@ fn html_from_data_is_safe() {
         assert!(!r.content.contains(x), "{x}: {}", r.content);
     }
 }
+#[test]
+fn noscript_ends_an_open_frame() {
+    // browsers read noscript as raw text, so the frame inside cannot swallow the page
+    let m = md(&page("<noscript><iframe src=\"https://a.com/ns\" height=0 /></noscript><p>The river rose twice in May, and the mill stood still for a week.</p>"));
+    assert!(m.contains("the mill stood still") && m.contains("closing paragraph"), "{m}");
+}
+/// An article between lists of cards, which pull the score of `body` towards the cut-off.
+fn crowded(body: &str) -> String {
+    let card = |x: &str| format!("<div class=card><a href=/x><h3>{x}</h3><span>5 min read</span></a></div>");
+    let cards = ["Ten bridges to see", "The best boats", "Maps for walkers", "Canals and locks"].map(card).concat();
+    let cards = format!("<div class=\"related cards\"><h2>Keep reading</h2>{cards}</div>");
+    let pad = PAD.repeat(6);
+    format!("<html><head><title>Rivers</title></head><body><div><h1>Rivers</h1>{pad}{cards}{cards}{body}{cards}</div><footer><p>© 2026 Rivers.</p></footer></body></html>")
+}
+#[test]
+fn questions_under_headings() {
+    let faq = |class: &str, answers: [&str; 3]| {
+        let q = ["Is the river safe to swim in?", "Where can I park?", "Can I bring a dog?"];
+        let q: String = q
+            .iter()
+            .zip(answers)
+            .map(|(q, a)| format!("<div class=card><h3><button>{q}</button></h3>{a}</div>"))
+            .collect();
+        md(&crowded(&format!("<div class=\"{class}\"><h2>Questions</h2>{q}</div>")))
+    };
+    let low = "menu login pagination breadcrumb cart";
+    let m = faq(
+        low,
+        [
+            "<p>Yes, from June to September. Check the flags at the bridge first.</p>",
+            "<p>There are two car parks by the mill. Both are free.</p>",
+            "<p>Dogs are welcome on a lead. They may not enter the water.</p>",
+        ],
+    );
+    for x in [
+        "## Questions",
+        "### Is the river safe",
+        "from June",
+        "Where can I park?",
+        "two car parks",
+        "a dog?",
+        "Dogs are",
+    ] {
+        assert!(m.contains(x), "{x}: {m}");
+    }
+    assert!(!m.contains("Ten bridges"), "{m}");
+    // folded under a question that is kept
+    let fold = |x: &str| format!("<section style=\"display:none\"><div><p>{x}</p></div></section>");
+    let long = "Swimmers should check the flags at the bridge first, because the current changes after rain, and the lifeguards leave at six in the evening.";
+    let a = ["Yes, from June to September. ", "There are two car parks by the mill. ", "Dogs are welcome on a lead. "];
+    let a = a.map(|x| fold(&format!("{x}{long}")));
+    let m = faq("", [&a[0], &a[1], &a[2]]);
+    for x in ["Is the river safe", "from June", "two car parks", "Dogs are"] {
+        assert!(m.contains(x), "{x}: {m}");
+    }
+    // headlines that ask, with a link to the answer
+    let more = "<p><a href=/x>Read the whole story here.</a></p>";
+    let m = faq(low, [more; 3]);
+    assert!(!m.contains("Where can I park?"), "{m}");
+}
+/// The output at every setting between strict and generous, so that the cut-off passes through all scores of the page.
+fn sweep(h: &str) -> Vec<String> {
+    let at = |i: i32| {
+        extract(h, &Options { format: Format::Text, recall_bias: i as f32 * 0.02, ..Default::default() }).content
+    };
+    (-35..100).map(at).collect()
+}
+#[test]
+fn lists_are_not_cut_at_the_threshold() {
+    let cites = [
+        "Gill S. Case of a miller who lost his way. Lancet. 1853.",
+        "Smith E, Jones A, et al. The discovery of the source, and its identification. Rivers J. 1952;6(1):295-9.",
+        "Kalita J. A matter of end points. 2015.",
+        "Minot G, Murphy W. Treatment of flooded mills by a special gate. Nutr Rev. 1978;36(2):50-2.",
+        "Dinu M. Effects of a dry month. Results from the valley trial. Front Water. 2019.",
+        "Pawlak R, Lester S. The prevalence of low water among boats. Eur J Boats. 2014;68(5):541-8.",
+    ];
+    let list = cites.map(|c| format!("<li><cite><a href=\"https://doi.org/1\">{c}</a></cite></li>")).concat();
+    let mut whole = 0;
+    for m in sweep(&crowded(&format!("<h2>Sources</h2><ul>{list}</ul>"))) {
+        let n = cites.iter().filter(|c| m.contains(*c)).count();
+        assert!(n < 2 || n == 6, "{n}: {m}");
+        whole += (n == 6) as u32;
+    }
+    assert!(whole > 0);
+}
+#[test]
+fn definitions_keep_their_terms() {
+    let facts = [("Height", "Mid, waterproof (listed)"), ("Upper", "Leather with a rubber toe cap"), ("Drop", "5 mm")];
+    let dl = facts.map(|(t, d)| format!("<div><dt>{t}</dt><dd>{d}</dd></div>")).concat();
+    let mut whole = 0;
+    for m in sweep(&crowded(&format!("<h2>The boot</h2><dl>{dl}</dl>"))) {
+        let n = facts.iter().filter(|x| m.contains(x.0)).count();
+        let k = facts.iter().filter(|x| m.contains(x.1)).count();
+        assert!(k < 2 || n == 3 && k == 3, "{n} {k}: {m}");
+        whole += (n == 3) as u32;
+    }
+    assert!(whole > 0);
+}
+#[test]
+fn lists_keep_their_label() {
+    let list = "<p class=meta-label>What we like</p><ul><li>Roomy where other boots squeeze the foot</li><li>Dry after a day in the wet grass</li></ul>";
+    let kept = |m: &String| m.contains("Roomy where") && m.contains("Dry after");
+    let all: Vec<String> = sweep(&crowded(&format!("<h2>The boot</h2>{list}"))).into_iter().filter(kept).collect();
+    assert!(!all.is_empty() && all.iter().all(|m| m.contains("What we like")), "{}", all[0]);
+}
+#[test]
+fn captions_beside_tables() {
+    let table = "<table><tr><th>Month</th><th>Flow</th></tr><tr><td>May</td><td>12</td></tr><tr><td>June</td><td>9</td></tr></table>";
+    let c = "Flow by month, measured at the old mill.";
+    let m = |extra: &str| {
+        strict(&format!("<title>Rivers</title><main><h1>Rivers</h1>{0}<div class=\"tags card\"><p>Table 1</p><div>{table}</div><div class=\"tags credit\"><p>{c}</p>{extra}</div></div>{0}</main>", PAD.repeat(2)))
+    };
+    let x = m("");
+    assert!(x.contains("Table 1\n\n| Month | Flow |") && x.contains(c), "{x}");
+    let x = m("<button>Copy the table</button>");
+    assert!(x.contains(c) && !x.contains("Copy the table"), "{x}");
+}
+#[test]
+fn captions_of_videos() {
+    let m = doc("<figure><video src=/a.webm controls></video><figcaption class=\"credit share\">The press at work in the old mill</figcaption></figure>");
+    assert!(m.contains("The press at work in the old mill"), "{m}");
+}
+#[test]
+fn numbered_ids_are_not_keywords() {
+    // MediaWiki numbers its sections in base 64, and this number looks like a biography
+    let m = doc(&format!("<section id=mwBio><h2>The mill</h2><figure><a href=/f><img src=/river.jpg width=600></a><figcaption class=\"credit share related promo cookie\">The mill in 1961, before the new road opened</figcaption></figure>{PAD}</section>"));
+    assert!(m.contains("river.jpg") && m.contains("The mill in 1961"), "{m}");
+}
+#[test]
+fn accordions_marked_by_role() {
+    let qa = [
+        (
+            "Which permit is best for a small boat?",
+            "There is no single best permit. It depends on the season, the lock and the length of the boat.",
+        ),
+        (
+            "Can I change the permit later?",
+            "Yes, once a year. A change applies to later trips and not to those already booked.",
+        ),
+        (
+            "What happens when the lock is closed?",
+            "The permit is extended by the days lost. You do not have to ask for this.",
+        ),
+        (
+            "Do guests need a permit too?",
+            "No. A permit covers the boat and everyone on board, as long as the owner is there.",
+        ),
+    ];
+    let faq = |keyword: &str, answers: bool| {
+        // the open item has a class of its own
+        let item = |(i, (q, a)): (usize, &(&str, &str))| {
+            let (on, a) = (if i == 0 { " active" } else { "" }, if answers { a } else { "Read more" });
+            format!("<div class=\"card{on}\"><div class=card-header role=heading aria-level=3><a href=#c{i} role=button>{q}</a></div><div id=c{i} class=collapse role=region><p>{a}</p></div></div>")
+        };
+        let items: String = qa.iter().enumerate().map(item).collect();
+        md(&crowded(&format!("<div class=\"login pagination cart\"><h2>Questions</h2>{items}</div>")).replacen(
+            "<div>",
+            &format!("<div class=\"{keyword}\">"),
+            1,
+        ))
+    };
+    // a keyword around the whole article is no reason to drop the group
+    for keyword in ["", "related-article"] {
+        let m = faq(keyword, true);
+        for (q, a) in qa {
+            assert!(m.contains(q) && m.contains(a), "{keyword} {q}: {m}");
+        }
+        assert!(m.contains("## Questions") && !m.contains("Ten bridges"), "{m}");
+    }
+    assert!(!faq("", false).contains("Can I change"));
+}
+#[test]
+fn kept_answers_keep_their_questions() {
+    let qa = [
+        ("How do I ask for a longer lease?", "Write to the harbour office before the end of March, name the berth and the length of the boat, and say why you need more time than the usual two years."),
+        ("What if the office refuses?", "The office has to give its reasons in writing, and you can answer them within a month, after which the harbour board decides at its next open meeting."),
+        ("Should I ask when I like the first offer?", "It does no harm, because an offer is rarely withdrawn, and many tenants were given a lower rent or a better berth simply because they asked for one."),
+    ];
+    let items = qa
+        .map(|(q, a)| format!("<div class=item><div class=\"login cart pagination\">{q}</div><p>{a}</p></div>"))
+        .concat();
+    let all: Vec<String> = sweep(&crowded(&format!("<h2>Questions</h2>{items}")))
+        .into_iter()
+        .filter(|m| qa.iter().all(|x| m.contains(x.1)))
+        .collect();
+    assert!(!all.is_empty());
+    for m in all {
+        assert!(qa.iter().all(|x| m.contains(x.0)), "{m}");
+    }
+}
+#[test]
+fn definitions_never_lose_only_the_term() {
+    let facts = [
+        ("Sensor", "A stacked sensor with 24 million pixels, read out twice as fast as before"),
+        ("Screen", "Three inches, tilts up and down, and answers to touch"),
+        ("Weight", "About 380 grams with the battery and one card"),
+    ];
+    let dl = facts
+        .map(|(t, d)| {
+            format!("<div><dt class=\"menu-label login cart\"><span>{t}</span></dt><dd><p>{d}</p></dd></div>")
+        })
+        .concat();
+    let mut n = 0;
+    for m in sweep(&crowded(&format!("<h2>The camera</h2><dl>{dl}</dl>"))) {
+        for (t, d) in facts {
+            assert!(!m.contains(d) || m.contains(t), "{t}: {m}");
+            n += m.contains(d) as u32;
+        }
+    }
+    assert!(n > 0);
+}
+#[test]
+fn headings_that_hold_their_date() {
+    let post = |h: &str, t: &str| {
+        format!("<li><article><header><h3><span>{h}</span><div><div class=sr-only>{t} GMT 9 May</div><div aria-hidden=true>{t} 9 May</div></div></h3></header>{PAD}</article></li>")
+    };
+    let m = doc(&format!(
+        "<h2>Live</h2><ol>{}{}</ol>",
+        post("The river has passed its peak", "21:37"),
+        post("Two bridges closed", "21:08")
+    ));
+    assert!(m.contains("The river has passed its peak") && m.contains("Two bridges closed"), "{m}");
+}
+#[test]
+fn a_second_copy_of_the_text_is_dropped() {
+    let p: Vec<String> = ["April", "May", "June", "July", "August", "September"]
+        .iter()
+        .map(|m| format!("<p>In {m} the committee measured the river at every bridge, compared the results with those of the year before, and published both of them in the town hall for anyone to read.</p>"))
+        .collect();
+    let text = p.concat();
+    let count = |m: &str, x: &str| m.matches(x).count();
+    // one copy for phones and one for wide screens
+    let m = doc(&format!("<div class=\"lg:hidden\"><h2>Transcript</h2><div>{text}</div></div><div class=\"hidden lg:block\"><div>{text}</div></div><p>The next report follows in spring, when the measurements of the winter are complete.</p>"));
+    assert!(count(&m, "In April") == 1 && count(&m, "In September") == 1 && m.contains("next report"), "{m}");
+    // a refrain, a short quotation and a text that repeats one sentence are left alone
+    let m = doc(&format!("<div>{text}{text}</div>"));
+    assert_eq!(count(&m, "In May"), 2, "{m}");
+    let m = doc(&format!("<div>{text}</div><blockquote>{}{}</blockquote>{PAD}", p[1], p[2]));
+    assert_eq!(count(&m, "In May"), 2, "{m}");
+    let same = |n: usize| format!("<div>{}</div>", p[0].repeat(n));
+    let m = doc(&format!("{}{}", same(6), same(6)));
+    assert_eq!(count(&m, "In April"), 12, "{m}");
+}

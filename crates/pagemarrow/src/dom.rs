@@ -480,7 +480,7 @@ impl<'a> Dom<'a> {
                 | Tag::Iframe
                 | Tag::Noembed
                 | Tag::Noframes => {
-                    let (te, next) = raw_end(s, i, t.name().as_bytes());
+                    let (te, next) = raw_end(s, i, t.name().as_bytes(), cnt[Tag::Noscript as usize] > 0);
                     match t {
                         Tag::Script => {
                             let at = &d.attrs[a0..];
@@ -721,17 +721,24 @@ fn close(d: &mut Dom, st: &mut Vec<Open>, cnt: &mut [u32; NTAGS], t: Tag) {
         }
     }
 }
-fn raw_end(s: &[u8], from: usize, name: &[u8]) -> (usize, usize) {
+/// Where the raw text that starts at `from` ends, and where the markup goes on.
+/// Browsers read noscript as raw text too, so its end tag also ends whatever was left open inside.
+fn raw_end(s: &[u8], from: usize, name: &[u8], noscript: bool) -> (usize, usize) {
     let n = s.len();
+    let ends = |at: usize, name: &[u8]| {
+        let e = at + 2 + name.len();
+        e <= n
+            && s[at + 2..e].eq_ignore_ascii_case(name)
+            && s.get(e).is_none_or(|c| matches!(c, b'>' | b'/' | b' ' | b'\t' | b'\n' | b'\r'))
+    };
     let mut i = from;
     while let Some(k) = memmem::find(&s[i..], b"</") {
         let at = i + k;
-        let e = at + 2 + name.len();
-        if e <= n
-            && s[at + 2..e].eq_ignore_ascii_case(name)
-            && s.get(e).is_none_or(|c| matches!(c, b'>' | b'/' | b' ' | b'\t' | b'\n' | b'\r'))
-        {
-            return (at, memchr(b'>', &s[e..]).map_or(n, |x| e + x + 1));
+        if ends(at, name) {
+            return (at, memchr(b'>', &s[at..]).map_or(n, |x| at + x + 1));
+        }
+        if noscript && ends(at, b"noscript") {
+            return (at, at);
         }
         i = at + 2;
     }
