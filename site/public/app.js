@@ -23,6 +23,8 @@ const WARN = {
   garbled: 'The fonts in this PDF do not say which letters they draw, so the text is unreadable.',
   cut: 'This PDF is very long. Only the first 500 pages were read.',
 }
+// read by other services, which fetch the page themselves; the names are also those of the checkboxes
+const SERVICES = { tinyfish: 'TinyFish', tavily: 'Tavily' }
 const ms = (x) => (x < 10 ? x.toFixed(2) + ' ms' : Math.round(x).toLocaleString() + ' ms'),
   el = (t, p = {}, ...c) => {
     const e = Object.assign(document.createElement(t), p)
@@ -30,19 +32,25 @@ const ms = (x) => (x < 10 ? x.toFixed(2) + ' ms' : Math.round(x).toLocaleString(
     return e
   }
 let data,
+  others = {}, // service: its answer, or null while we wait
   view = 'preview',
   job = 0,
+  asked = '', // the link on show, which may not be the one being typed
   ctl
 const words = (s) => s.split(/\s+/).filter(Boolean).length
 const DOC = (b) =>
   `<!doctype html><meta charset=utf-8><base target=_blank><meta name=referrer content=no-referrer><style>:root{color-scheme:light dark}body{margin:0;padding:20px 24px;font:16px/1.65 system-ui,sans-serif;overflow-wrap:break-word}img{max-width:100%;height:auto}pre{overflow:auto;padding:12px;border-radius:6px;background:light-dark(#f3f3f2,#262626)}code{font:.9em ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid light-dark(#ccc,#444);padding:4px 10px;text-align:left}blockquote{margin-left:0;padding-left:16px;border-left:3px solid light-dark(#ccc,#444)}a{color:light-dark(#0b57d0,#8ab4f8)}h1,h2,h3{line-height:1.25}</style>${b}`
-function pane(name, r) {
+function pane(name, r, service) {
   const p = el('section')
-  if (r.error) {
-    p.append(el('p', { textContent: r.error }))
+  if (!r || r.error || (service && view === 'html')) {
+    const text = !r ? 'Fetching…' : r.error || `${name} was asked for Markdown, so there is no HTML from it.`
+    p.append(el('div', { className: 'head' }, el('b', { textContent: name })), el('p', { textContent: text }))
     return p
   }
   const text = view === 'html' ? r.html : r.markdown,
+    // a service's time includes the download, so beside one ours does too
+    whole = service ? r.ms : name === 'pagemarrow' && Object.keys(others).length ? data.totalMs : 0,
+    time = whole ? `${ms(whole)} with download` : ms(r.ms),
     copy = el('button', { className: 'plain', textContent: 'Copy', type: 'button' })
   copy.onclick = async () => {
     let ok = false
@@ -64,7 +72,7 @@ function pane(name, r) {
       'div',
       { className: 'head' },
       el('b', { textContent: name }),
-      el('span', { textContent: `${ms(r.ms)}, ${words(r.markdown).toLocaleString()} words` }),
+      el('span', { textContent: `${time}, ${words(r.markdown).toLocaleString()} words` }),
       copy,
     ),
   )
@@ -77,10 +85,11 @@ function pane(name, r) {
 }
 function draw() {
   for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.v === view)
-  const two = !!data.defuddle && view !== 'details'
-  $('panes').className = two ? 'two' : ''
   $('panes').replaceChildren()
-  if (view === 'details') {
+  $('panes').className = ''
+  if (view === 'details' && data.pagemarrow.error) {
+    $('panes').append(pane('pagemarrow', data.pagemarrow))
+  } else if (view === 'details') {
     const m = data.pagemarrow.meta,
       rows = {
         Title: m.title,
@@ -111,8 +120,37 @@ function draw() {
     )
   } else {
     $('panes').append(pane('pagemarrow', data.pagemarrow))
-    if (two) $('panes').append(pane('Defuddle', data.defuddle))
+    if (data.defuddle) $('panes').append(pane('Defuddle', data.defuddle))
+    for (const id in SERVICES) if (id in others) $('panes').append(servicePane(id))
+    const n = $('panes').children.length
+    $('panes').className = n === 3 ? 'many three' : n > 1 ? 'many' : ''
   }
+}
+function servicePane(id) {
+  const p = pane(SERVICES[id], others[id], true)
+  p.id = `pane-${id}`
+  return p
+}
+async function ask(id, url) {
+  const mine = others // replaced when another link is opened
+  mine[id] = null
+  let r
+  try {
+    r = await (
+      await fetch('/api/compare?' + new URLSearchParams({ with: id, url }), { headers: { 'x-pagemarrow': '1' } })
+    ).json()
+  } catch {
+    r = { error: 'Could not reach the test server.' }
+  }
+  if (mine !== others || !(id in mine)) return
+  mine[id] = r
+  $(`pane-${id}`)?.replaceWith(servicePane(id)) // only this one, so the others keep their scroll position
+}
+function query(url) {
+  const q = new URLSearchParams({ url })
+  if (!$('title').checked) q.set('title', '0')
+  for (const id of ['compare', ...Object.keys(SERVICES)]) if ($(id).checked) q.set(id, '1')
+  return '/?' + q
 }
 async function go(push = true) {
   const url = $('u').value.trim()
@@ -127,17 +165,25 @@ async function go(push = true) {
   const q = new URLSearchParams({ url })
   if (!$('title').checked) q.set('title', '0')
   if ($('compare').checked) q.set('compare', '1')
-  if (push) history.pushState(null, '', '/?' + q)
+  if (push) history.pushState(null, '', query(url))
+  asked = url
+  data = null
+  others = {}
+  for (const id in SERVICES) if ($(id).checked) ask(id, url)
   try {
     const r = await fetch('/api/extract?' + q, { signal: ctl.signal }),
       j = await r.json()
     if (me !== job) return
-    if (!r.ok) throw new Error(j.error)
-    data = j
+    if (r.ok) data = j
+    else if (Object.keys(others).length) {
+      // the others may have read what we could not
+      data = { url: /^https?:/i.test(url) ? url : 'https://' + url, pagemarrow: { error: j.error } }
+      if ($('compare').checked) data.defuddle = { error: 'There was no page to give to Defuddle.' }
+    } else throw new Error(j.error)
     $('msg').textContent = ''
-    $('src').href = j.url
+    $('src').href = data.url
     const w =
-      WARN[j.pagemarrow.meta.warning] ||
+      WARN[data.pagemarrow.meta?.warning] ||
       (j.status >= 400 ? `The site answered with error ${j.status}, so this may not be the page you wanted.` : '')
     $('warn').hidden = !w
     $('warn').textContent = w
@@ -173,20 +219,42 @@ for (const i of ['title', 'compare'])
   $(i).onchange = () => {
     if (data) go()
   }
+for (const id in SERVICES)
+  $(id).onchange = () => {
+    if (!asked) return
+    history.replaceState(null, '', query(asked))
+    if ($(id).checked) ask(id, asked)
+    else delete others[id]
+    if (data) draw()
+  }
 function fromUrl() {
   const q = new URLSearchParams(location.search)
   $('u').value = q.get('url') || ''
   $('title').checked = q.get('title') !== '0'
-  $('compare').checked = q.get('compare') === '1'
+  for (const id of ['compare', ...Object.keys(SERVICES)]) $(id).checked = q.get(id) === '1'
   if (q.get('url')) go(false)
   else {
     job++
     ctl?.abort()
     data = null
+    others = {}
+    asked = ''
     $('out').hidden = true
     $('msg').textContent = ''
     $('go').disabled = false
   }
 }
-addEventListener('popstate', fromUrl)
-fromUrl()
+async function start() {
+  let ready = []
+  try {
+    const r = await fetch('/api/services')
+    if (r.ok) ready = await r.json()
+  } catch {}
+  // only the services this server has a key for are offered
+  for (const id in SERVICES)
+    if (ready.includes(id)) $(id).closest('label').hidden = false
+    else delete SERVICES[id]
+  addEventListener('popstate', fromUrl)
+  fromUrl()
+}
+start()

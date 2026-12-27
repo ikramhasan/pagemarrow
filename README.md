@@ -87,6 +87,8 @@ The WCXB lead over rs-trafilatura is not statistically significant, and Scraping
 (cd bindings/node && npm run build) && npm ci --prefix site && node site/server.mjs   # http://localhost:4177
 ```
 
+Tick Defuddle, TinyFish or Tavily to see its result beside ours. TinyFish and Tavily read the link themselves, so it is sent to them; they are offered only when the server has `TINYFISH_API_KEY` or `TAVILY_API_KEY`, from the environment or from `site/.env` (copy `site/.env.example`). Each new link uses quota on that account, and answers are kept for ten minutes.
+
 The site's browser-free fetcher uses HTTP/2 where available, follows static documentation redirects, reads PDFs and Redis JSON docs, and falls back to the open APIs of PubMed, PMC, Stack Exchange, Terraform Registry, Crossref and OpenAlex. When a live page is still unavailable, it tries public saved copies from the Internet Archive and Arquivo.pt. Set `USER_AGENT` to say who runs it.
 
 Lightpanda is installed with the site dependencies on supported Linux and macOS x64/arm64 systems, so no separate browser setup is needed:
