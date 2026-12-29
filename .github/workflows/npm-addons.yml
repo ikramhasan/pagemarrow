@@ -27,7 +27,8 @@ jobs:
         include:
           - { name: linux-x64, os: ubuntu-latest, targets: "x86_64-unknown-linux-gnu,x86_64-unknown-linux-musl" }
           - { name: linux-arm64, os: ubuntu-24.04-arm, targets: "aarch64-unknown-linux-gnu,aarch64-unknown-linux-musl" }
-          - { name: darwin-x64, os: macos-15-intel, targets: x86_64-apple-darwin }
+          # GitHub has few Intel Macs, and jobs for them time out waiting. x64 Node.js runs under Rosetta instead.
+          - { name: darwin-x64, os: macos-latest, targets: x86_64-apple-darwin, node-arch: x64 }
           - { name: darwin-arm64, os: macos-latest, targets: aarch64-apple-darwin }
           - { name: win32-x64, os: windows-latest, targets: x86_64-pc-windows-msvc }
           - { name: win32-arm64, os: windows-11-arm, targets: aarch64-pc-windows-msvc }
@@ -40,7 +41,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with: { toolchain: stable, targets: "${{ matrix.targets }}" }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 24, package-manager-cache: false }
+        with: { node-version: 24, architecture: "${{ matrix.node-arch }}", package-manager-cache: false }
       # Zig links against an old glibc, and against musl.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: runner.os == 'Linux'
@@ -51,7 +52,12 @@ jobs:
         env:
           TARGETS: ${{ matrix.targets }}
         run: for target in ${TARGETS//,/ }; do node build.mjs "$target"; done
-      - run: node --test
+      - name: Test
+        run: |
+          node -p 'process.platform + "-" + process.arch' | grep -x "$NAME"
+          node --test
+        env:
+          NAME: ${{ matrix.name }}
       - name: Test on Alpine
         if: runner.os == 'Linux'
         run: docker run --rm -v "$PWD:/addon:ro" -w /addon node:20-alpine node --test
