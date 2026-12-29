@@ -1,0 +1,14 @@
+{
+  "name": "pagemarrow-monorepo",
+  "private": true,
+  "workspaces": [
+    "bindings/node"
+  ],
+  "scripts": {
+    "changeset": "changeset",
+    "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts --no-audit --no-fund"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.2.0"
+  }
+}
