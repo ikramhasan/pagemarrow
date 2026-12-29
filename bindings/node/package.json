@@ -1,6 +1,6 @@
 {
   "name": "pagemarrow",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Fast main-content extraction from HTML to Markdown, HTML or text",
   "keywords": [
     "html",
