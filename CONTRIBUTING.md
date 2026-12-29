@@ -29,7 +29,7 @@ python3 bench/compare.py /tmp/old /tmp/new
 
 1. In a pull request that changes what npm users get, including changes to the extractor, run `npm install && npm run changeset`. Pick the bump, describe the change, and commit the file it writes to `.changeset/`.
 2. When it is merged to `main`, the Release workflow opens a "chore: version packages" pull request, or updates the open one. It holds the new version and changelog.
-3. Merging that pull request builds the addon on every platform, publishes to npm, tags the commit and makes a GitHub release.
+3. Merging that pull request builds the addon for every platform, publishes to npm, tags the commit and makes a GitHub release.
 
 The Rust and Python packages are not published, and their version in `Cargo.toml` does not follow npm's.
 

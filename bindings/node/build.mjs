@@ -1,6 +1,6 @@
 // Builds the native addon and puts it next to index.js.
 //   node build.mjs            for this machine
-//   node build.mjs <target>   for a Rust target below; Linux ones need cargo-zigbuild
+//   node build.mjs <target>   for a Rust target below; all but Windows need cargo-zigbuild
 //   node build.mjs --check    fails unless every file of the npm package is here (runs before packing)
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync } from 'node:fs'
@@ -31,13 +31,15 @@ function check() {
 function build(target) {
   if (target && !targets[target]) throw new Error(`Unknown target ${target}`)
   const name = target ? targets[target] : `${process.platform}-${process.arch}`
-  const linux = target?.includes('linux')
+  const zig = target && !target.includes('windows')
   const env = { ...process.env }
   // musl targets link statically by default, which cannot make a shared library.
   if (target?.endsWith('musl')) env.RUSTFLAGS = `${env.RUSTFLAGS ?? ''} -C target-feature=-crt-static`.trim()
+  // The oldest macOS to support. Without it, Zig asks for a recent one.
+  if (target?.endsWith('darwin')) env.MACOSX_DEPLOYMENT_TARGET = '11.0'
   // The suffix is the oldest glibc to support.
   const triple = target?.endsWith('linux-gnu') ? `${target}.2.17` : target
-  const args = [linux ? 'zigbuild' : 'build', '--release', '--locked', '-p', 'pagemarrow-node']
+  const args = [zig ? 'zigbuild' : 'build', '--release', '--locked', '-p', 'pagemarrow-node']
   if (target) args.push('--target', triple)
   const root = here('../../')
   execFileSync('cargo', args, { cwd: root, stdio: 'inherit', env })
