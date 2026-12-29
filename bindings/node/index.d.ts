@@ -22,5 +22,5 @@ export interface ExtractResult {
   words: number
   warning?: 'challenge' | 'needs_js'
 }
-export function extract(html: string | Buffer, options?: ExtractOptions): ExtractResult
-export function extractAsync(html: string | Buffer, options?: ExtractOptions): Promise<ExtractResult>
+export function extract(html: string | Uint8Array, options?: ExtractOptions): ExtractResult
+export function extractAsync(html: string | Uint8Array, options?: ExtractOptions): Promise<ExtractResult>

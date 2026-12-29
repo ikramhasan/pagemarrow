@@ -1,21 +1,43 @@
 {
   "name": "pagemarrow",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Fast main-content extraction from HTML to Markdown, HTML or text",
+  "keywords": [
+    "html",
+    "markdown",
+    "content-extraction",
+    "readability",
+    "scraping",
+    "llm"
+  ],
   "license": "MIT",
-  "private": true,
+  "homepage": "https://github.com/ikramhasan/pagemarrow#readme",
+  "bugs": "https://github.com/ikramhasan/pagemarrow/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikramhasan/pagemarrow.git",
+    "directory": "bindings/node"
+  },
+  "type": "commonjs",
   "main": "index.js",
   "types": "index.d.ts",
   "files": [
     "index.js",
     "index.d.ts",
-    "pagemarrow.node"
+    "pagemarrow.*.node",
+    "THIRD_PARTY_NOTICES.txt"
   ],
   "engines": {
     "node": ">=20"
   },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "notices": "node notices.mjs",
+    "prepack": "node build.mjs --check"
   }
 }

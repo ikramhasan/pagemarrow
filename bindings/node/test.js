@@ -16,7 +16,8 @@ test('extracts Markdown and metadata', () => {
   assert.equal(r.author, 'Jo Doe')
 })
 
-test('async and Buffer input give the same result', async () => {
+test('async, Buffer and Uint8Array input give the same result', async () => {
+  assert.deepEqual(extract(new TextEncoder().encode(html), { url }), extract(html, { url }))
   assert.deepEqual(await extractAsync(Buffer.from(html), { url }), extract(html, { url }))
 })
 

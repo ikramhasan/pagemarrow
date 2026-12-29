@@ -12,7 +12,7 @@
 Get the main content of a web page as Markdown, clean HTML or text, without menus, ads and other clutter.
 Written in Rust, with Python and Node.js bindings. It needs no browser and takes about 1 ms per page.
 
-> Not published to PyPI, npm or crates.io yet. Build it from source as shown below.
+> Not published to PyPI or crates.io yet. Build those from source as shown below.
 
 ## Use
 
@@ -33,11 +33,11 @@ pagemarrow.extract_many(pages, urls)  # all cores, without the GIL
 **Node.js**
 
 ```sh
-cd bindings/node && npm run build
+npm install pagemarrow
 ```
 
 ```js
-const { extract, extractAsync } = require('./bindings/node')
+import { extract, extractAsync } from 'pagemarrow'
 extract(html, { url: 'https://example.com/post' }).content
 ```
 

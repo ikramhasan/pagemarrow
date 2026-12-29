@@ -3,6 +3,7 @@ target/
 dist/
 node_modules/
 *.node
+bindings/node/THIRD_PARTY_NOTICES.txt
 .venv/
 __pycache__/
 
